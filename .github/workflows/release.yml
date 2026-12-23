@@ -1,0 +1,37 @@
+# Pushing a tag such as v0.1.0 builds the installer and attaches it to a release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-gnu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Rust
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
+      - run: npm ci
+      - name: Build the page
+        run: npm run build
+      - name: Test
+        run: cargo test --locked
+        working-directory: src-tauri
+      - name: Build the installer
+        run: npx tauri build
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe
+          gh release create $env:GITHUB_REF_NAME $setup --title "Subdio $env:GITHUB_REF_NAME" --generate-notes --verify-tag

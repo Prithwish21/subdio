@@ -1,0 +1,103 @@
+# Subdio
+
+A quiet weather app for Windows. It shows live readings from ground stations across India, over a sky that moves with the real rain and wind.
+
+The name comes from the Latin *sub dio*: under the open sky.
+
+![Subdio in six themes](docs/screens.png)
+
+## What it does
+
+- Shows temperature, humidity, wind and rain from the [Weather Union](https://www.weatherunion.com/) station that covers your place.
+- Keeps your last 24 hours as a strip of bars. Move along it to look back at any half hour.
+- Sends a Windows notification for rain, heavy rain, heat, cold and high wind. You choose the levels.
+- Has six themes. The top button switches between your light and dark ones, or steps through all six.
+- Waits in the tray. Closing the window suspends it, so it opens again at once. It can also get ready when you sign in to Windows.
+- Can show more when you want it. **Settings > Extras** has two switches:
+  - **Weather details:** feels like, dew point, high and low, sunrise and sunset, moon, wind and air quality. These are worked out on your PC and use no API calls.
+  - **Map:** a street map in the colours of your theme. Click anywhere to check the weather there.
+
+It is an independent app and is not made or endorsed by Weather Union or Zomato.
+
+## Install
+
+Download the setup file from the Releases page and run it. It installs for your user only and needs no administrator rights.
+
+The installer isn't code-signed, so Windows SmartScreen may warn you. Choose **More info**, then **Run anyway**, if you trust this source.
+
+## First start
+
+Subdio asks for three things: your name (optional), a Weather Union API key, and your place.
+
+To get a key:
+
+1. Open the [Weather Union dashboard](https://www.weatherunion.com/dashboard/) and choose **Sign In**.
+2. Click **Onboard** and finish signing up.
+3. Copy your API key and paste it into Subdio.
+
+You can change all of this later in Settings, which opens from the place name at the top.
+
+Some stations only measure rain. If your place has one, Subdio shows today's rain in place of a temperature; a point a few kilometres away may have a full station.
+
+## Keyboard
+
+| Keys | Action |
+| --- | --- |
+| `Ctrl` `,` | Open or close Settings |
+| `F5` or `Ctrl` `R` | Refresh |
+| `←` `→` on the day strip | Look back and forward |
+| `Esc` | Close Settings, or return to now |
+
+## How it saves API calls
+
+- A saved reading is shown at once, and nothing is fetched while it is under 15 minutes old.
+- It checks every 15 minutes, every 5 while it rains or an alert is active, and every 30 at night or in the tray.
+- Manual refresh works once every 2 minutes. Overlapping requests share one call.
+- After sleep it makes one request at most.
+- Failures wait 2, 5, 15, then 30 minutes. A used-up quota pauses requests until midnight IST.
+
+## Your data
+
+Everything stays on your PC, in `%APPDATA%\app.subdio.desktop`: settings in `config.json`, readings in `cache.json`. The API key is stored there as plain text. Subdio talks only to Weather Union and, if you turn the map on, to OpenStreetMap, which can then see the area you look at.
+
+## Build it yourself
+
+You need [Node.js](https://nodejs.org/), [Rust](https://rustup.rs/) and a C compiler. Visual Studio works, and so does the much smaller MinGW:
+
+```powershell
+winget install Rustlang.Rustup
+winget install BrechtSanders.WinLibs.POSIX.MSVCRT
+rustup toolchain install stable-x86_64-pc-windows-gnu
+rustup default stable-x86_64-pc-windows-gnu
+```
+
+Open a new terminal in this folder, then:
+
+```powershell
+npm install
+npx tauri dev
+npx tauri build
+```
+
+`npx tauri dev` runs the app while you work on it. `npx tauri build` makes the optimized version in `src-tauri\target\release`, with the installer in `bundle\nsis` inside it. If you prefer `cargo tauri dev` and `cargo tauri build`, run `cargo install tauri-cli --locked` once first.
+
+Run the tests with `cargo test` in `src-tauri`.
+
+## Credits
+
+Weather readings: [Weather Union](https://www.weatherunion.com/). Map data: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+## Layout
+
+| File | Contents |
+| --- | --- |
+| `src-tauri/src/main.rs` | Window, tray, notifications and the commands the page can call |
+| `src-tauri/src/engine.rs` | When to call the API, and the state the window shows |
+| `src-tauri/src/weather.rs` | API client, conditions, alert rules and demo data |
+| `src-tauri/src/cache.rs` | Settings, saved readings, history and the call counter |
+| `src-tauri/src/startup.rs` | The "keep ready after sign-in" setting |
+| `src/app.ts` | The interface |
+| `src/particles.ts` | The sky |
+| `src/details.ts` | Feels like, dew point, sun and moon |
+| `src/map.ts` | The map |
+| `src/icons.ts` | Icons, including the moon in its current phase |
