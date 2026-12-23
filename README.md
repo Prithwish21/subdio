@@ -15,7 +15,7 @@ The name comes from the Latin *sub dio*: under the open sky.
 - Has six themes. The top button switches between your light and dark ones, or steps through all six.
 - Waits in the tray. Closing the window suspends it, so it opens again at once. It can also get ready when you sign in to Windows.
 - Can show more when you want it. **Settings > Extras** has two switches:
-  - **Weather details:** feels like, dew point, high and low, sunrise and sunset, moon, wind and air quality. These are worked out on your PC and use no API calls.
+  - **Weather details:** feels like, dew point, high and low, sunrise and sunset, moon, wind, air quality and clouds. These use no Weather Union calls. The stations don't measure clouds, so those are estimates from [Open-Meteo](https://open-meteo.com/).
   - **Map:** a street map in the colours of your theme. Click anywhere to check the weather there.
 
 It is an independent app and is not made or endorsed by Weather Union or Zomato.
@@ -62,10 +62,11 @@ For a city or a landmark, Subdio asks up to four nearby stations until one repor
 
 ## Your data
 
-Everything stays on your PC, in `%APPDATA%\app.subdio.desktop`: settings in `config.json`, readings in `cache.json`. The API key is stored there as plain text. Subdio talks to Weather Union, and to two other services only when you use them:
+Everything stays on your PC, in `%APPDATA%\app.subdio.desktop`: settings in `config.json`, readings in `cache.json`. The API key is stored there as plain text. Subdio talks to Weather Union, and to three other services only when you use them:
 
 - **Place search:** the station list is built in and works offline. When it has fewer than three matches, the words you typed are looked up with [Photon](https://photon.komoot.io/), a free search over OpenStreetMap. Your key and your saved place are not sent.
 - **Map:** if you turn it on, OpenStreetMap can see the area you look at.
+- **Weather details:** if you turn them on, Open-Meteo gets your place's position, rounded to about a kilometre, at most twice an hour while the window is open.
 
 ## Build it yourself
 
@@ -92,7 +93,7 @@ Run the tests with `npm test`, and with `cargo test` in `src-tauri`.
 
 ## Credits
 
-Weather readings: [Weather Union](https://www.weatherunion.com/). Map data and place search: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), searched with [Photon](https://github.com/komoot/photon). The station list comes from [weather-union-rs](https://github.com/croyla/weather-union-rs) by Aayush Rai, used under the MIT License, whose text is in [docs/weather-union-rs-license.txt](docs/weather-union-rs-license.txt). Names were tidied, and most station types were checked again in December 2026.
+Weather readings: [Weather Union](https://www.weatherunion.com/). Cloud cover: [Open-Meteo](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data and place search: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), searched with [Photon](https://github.com/komoot/photon). The station list comes from [weather-union-rs](https://github.com/croyla/weather-union-rs) by Aayush Rai, used under the MIT License, whose text is in [docs/weather-union-rs-license.txt](docs/weather-union-rs-license.txt). Names were tidied, and most station types were checked again in December 2026.
 
 ## Layout
 

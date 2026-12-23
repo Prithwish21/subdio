@@ -1,12 +1,12 @@
 {
   "name": "subdio",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "node --test test/places.test.ts",
+    "test": "node --test test/places.test.ts test/details.test.ts",
     "tauri": "tauri"
   },
   "devDependencies": {

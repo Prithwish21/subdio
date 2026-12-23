@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { CloudHour } from "./details";
 import type { Found } from "./places";
 
 export type Condition = "clear_day" | "clear_night" | "rain" | "heavy_rain" | "windy" | "humid_haze";
@@ -81,6 +82,7 @@ export const api = {
   setLocation: (location: Location, fallbacks: Location[] = []) =>
     invoke<Snapshot>("set_location", { location, fallbacks }),
   findPlaces: (words: string) => invoke<Found[]>("find_places", { words }),
+  clouds: (latitude: number, longitude: number) => invoke<CloudHour[]>("cloud_hours", { latitude, longitude }),
   /** Says that the page has drawn itself after being woken, so the window can fade in. */
   painted: () => invoke<void>("painted"),
   setApiKey: (key: string) => invoke<Snapshot>("set_api_key", { key }),
@@ -90,7 +92,7 @@ export const api = {
   startsWithWindows: () => invoke<boolean>("starts_with_windows"),
   setStartsWithWindows: (enabled: boolean) => invoke<void>("set_starts_with_windows", { enabled }),
   setExtras: (extras: Extras) => invoke<void>("set_extras", { extras }),
-  openLink: (link: "dashboard" | "map_credits") => invoke<void>("open_link", { link }),
+  openLink: (link: "dashboard" | "map_credits" | "cloud_credits") => invoke<void>("open_link", { link }),
   setTheme: (theme: Theme) => invoke<void>("set_theme", { theme }),
   setAlerts: (notifications: boolean, thresholds: Thresholds) =>
     invoke<Snapshot>("set_alerts", { notifications, thresholds }),

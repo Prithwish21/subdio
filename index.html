@@ -121,6 +121,26 @@
             <dd id="air-note" class="sub"></dd>
           </div>
         </dl>
+        <div id="clouds">
+          <dl class="metrics">
+            <div>
+              <dt>Clouds</dt>
+              <dd id="cloud-word" class="word"></dd>
+              <dd id="cloud-cover" class="sub"></dd>
+            </div>
+            <div>
+              <dt>Height</dt>
+              <dd id="cloud-height" class="word"></dd>
+              <dd id="cloud-range" class="sub"></dd>
+            </div>
+            <div>
+              <dt>In 3 hours</dt>
+              <dd id="cloud-later" class="word"></dd>
+              <dd id="cloud-change" class="sub"></dd>
+            </div>
+          </dl>
+          <button id="cloud-credits" class="credit">Clouds estimated by Open-Meteo</button>
+        </div>
       </section>
 
       <section id="map" class="extra" aria-label="Map" hidden>
@@ -204,7 +224,7 @@
         <section>
           <h3>Extras</h3>
           <label class="switch-row">Weather details<input id="show-details" type="checkbox" class="switch" /></label>
-          <p class="hint">Feels like, dew point, high and low, sun, moon and air quality. Scroll down to see them.</p>
+          <p class="hint">Feels like, dew point, high and low, sun, moon, air quality and clouds. Scroll down to see them. Clouds come from Open-Meteo, which gets your place's rough position.</p>
           <label class="switch-row">Map<input id="show-map" type="checkbox" class="switch" /></label>
           <p class="hint">Loads from OpenStreetMap, which can see the area you look at. Nothing loads while this is off.</p>
         </section>

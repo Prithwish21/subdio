@@ -65,8 +65,8 @@ button { background: none; border: 0; padding: 0; }
 #theme:active svg { transform: rotate(180deg); }
 
 /* Reading */
-main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; scroll-snap-type: y proximity; }
-.page { position: relative; height: 100%; display: flex; flex-direction: column; padding: 0 22px 10px; scroll-snap-align: start; }
+main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.page { position: relative; height: 100%; display: flex; flex-direction: column; padding: 0 22px 10px; }
 .hero { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; }
 /* Large and fine-lined, it hangs above the end of the number. */
 .weather-icon { position: absolute; top: 6px; right: -4px; width: 96px; height: 96px; border-radius: 50%; }
@@ -119,8 +119,12 @@ footer { display: flex; align-items: center; justify-content: space-between; mar
 .nudge { animation: nudge 700ms var(--ease); }
 
 /* Extras, below the current weather */
-.extra { padding: 8px 22px 16px; }
-#details { scroll-snap-align: start; }
+/* Clipped, so rows that are still rising don't make the page longer for a moment. */
+.extra { padding: 8px 22px 16px; overflow: clip; }
+#details { padding-bottom: 8px; }
+.metrics + .sun[hidden] + .metrics, .metrics + #clouds .metrics { border-top: 0; }
+.credit { margin-top: 6px; color: var(--muted); font-size: 10px; }
+.credit:hover { color: var(--text); }
 @supports (animation-timeline: view()) {
   .extra > * { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
 }
@@ -133,8 +137,7 @@ footer { display: flex; align-items: center; justify-content: space-between; mar
 .sun.night :is(.sun-dot, .sun-path) { opacity: 0.35; }
 
 .map-frame { position: relative; height: 260px; overflow: hidden; border-radius: 14px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); }
-#map-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
-#map-canvas:active { cursor: grabbing; }
+#map-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 #map-canvas:focus-visible { outline-offset: -2px; }
 .map-zoom { position: absolute; top: 8px; right: 8px; display: grid; border-radius: 10px; background: var(--raised); box-shadow: 0 0 0 1px var(--line); }
 #map-use { position: absolute; left: 12px; bottom: 12px; padding: 8px 18px; animation: arrive 420ms var(--ease); }

@@ -25,7 +25,7 @@ function moon(at: number): string {
   );
 }
 
-export type Look = Condition | "dry";
+export type Look = Condition | "dry" | "cloudy";
 
 export const iconFor = (look: Look, at: number) => (look === "clear_night" ? moon(at) : icons[look]);
 
@@ -34,6 +34,7 @@ const icons: Record<Exclude<Look, "clear_night">, string> = {
     `<circle cx="12" cy="12" r="4"/>
      <path class="spin" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/>`,
   ),
+  cloudy: svg(`<g class="drift">${CLOUD}</g>`),
   rain: svg(`${CLOUD}<path class="fall" d="m9 18.5-.7 2"/><path class="fall" d="m12.8 18.5-.7 2"/><path class="fall" d="m16.6 18.5-.7 2"/>`),
   heavy_rain: svg(
     `${CLOUD}<path class="fall" d="m7.4 18-1.2 3.4"/><path class="fall" d="m10.6 18-1.2 3.4"/><path class="fall" d="m13.8 18-1.2 3.4"/><path class="fall" d="m17 18-1.2 3.4"/>`,

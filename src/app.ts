@@ -1,5 +1,8 @@
 import { api, type Location, type Moment, type Motion, type Problem, type Snapshot, type Theme } from "./bridge";
-import { comfort, compassPoint, dewPoint, feelsLike, moonLit, moonName, sunTimes, windName } from "./details";
+import {
+  cloudChange, cloudHeight, cloudsNear, cloudWord, comfort, compassPoint, dewPoint, feelsLike, moonLit, moonName, sunTimes, windName,
+  type CloudHour,
+} from "./details";
 import { attachFinder, loadPlaces, type Choice } from "./finder";
 import { iconFor, moonPhase, type Look } from "./icons";
 import type { Point, StreetMap } from "./map";
@@ -115,6 +118,7 @@ function render(next: Snapshot): void {
     $("#alert-detail").textContent = alert.detail;
   }
 
+  locate();
   buildDay(next.history);
   if (looking === null) renderMoment(next.now);
   renderUpdated();
@@ -133,9 +137,12 @@ function renderMoment(moment: Moment | null, animate = true): void {
   unit.textContent = gauge ? "mm today" : reading ? "°" : "";
   unit.classList.toggle("small", gauge);
 
-  setText("#label", moment?.label ?? (snapshot.location && !snapshot.problem ? "Loading" : ""), animate);
+  const cover = snapshot.extras.details ? (cloudsFor(moment)?.cover ?? 0) : 0;
+  // The stations can't see clouds, so "clear" only means that it is dry.
+  const label = moment?.label.startsWith("Clear") && cover >= 35 ? (cover < 65 ? "Partly cloudy" : "Cloudy") : moment?.label;
+  setText("#label", label ?? (snapshot.location && !snapshot.problem ? "Loading" : ""), animate);
   setText("#note", gauge ? "This station reports no temperature" : "", animate);
-  renderSky(moment, animate);
+  renderSky(moment, label === "Cloudy", animate);
 
   setNumber("#humidity", reading?.humidity, 0, animate);
   setNumber("#wind", reading?.wind_speed == null ? null : reading.wind_speed * 3.6, 0, animate);
@@ -145,7 +152,7 @@ function renderMoment(moment: Moment | null, animate = true): void {
   if (snapshot.extras.details) renderDetails(moment, animate);
 }
 
-function renderSky(moment: Moment | null, animate: boolean): void {
+function renderSky(moment: Moment | null, cloudy: boolean, animate: boolean): void {
   const icon = $("#icon");
   if (!moment) {
     icon.replaceChildren();
@@ -154,14 +161,14 @@ function renderSky(moment: Moment | null, animate: boolean): void {
   }
   const { reading, condition } = moment;
   // Without a humidity sensor "no rain" is all we know, so don't draw a clear sky.
-  const look: Look = reading.humidity === null && condition.startsWith("clear") ? "dry" : condition;
+  const look: Look = cloudy ? "cloudy" : reading.humidity === null && condition.startsWith("clear") ? "dry" : condition;
   if (root.dataset.look !== look) {
     root.dataset.look = look;
     icon.innerHTML = iconFor(look, moment.at);
     adoptAmbientMotion();
     if (started) drawOn(icon, animate ? 900 : 260);
   }
-  sky.show(condition, reading.rain_intensity ?? 0, reading.wind_speed ?? 0, reading.wind_direction ?? 0);
+  sky.show(cloudy ? "humid_haze" : condition, reading.rain_intensity ?? 0, reading.wind_speed ?? 0, reading.wind_direction ?? 0);
 }
 
 /** Draws an icon's lines as if with a pen. */
@@ -244,11 +251,11 @@ function renderDetails(moment: Moment | null, animate: boolean): void {
   setText("#moon-name", moonName(phase), animate);
   setText("#moon-lit", `${moonLit(phase)}% lit`, animate);
   renderSun(at);
+  renderClouds(moment, animate);
 }
 
 function renderSun(at: number): void {
-  const { location } = snapshot;
-  const sun = location?.kind === "coords" ? sunTimes(location.latitude, location.longitude, new Date(at)) : null;
+  const sun = spot ? sunTimes(spot.latitude, spot.longitude, new Date(at)) : null;
   $("#sun").hidden = sun === null;
   if (!sun) return;
   const minutes = Math.round((sun.set - sun.rise) / 60_000);
@@ -258,6 +265,77 @@ function renderSun(at: number): void {
   const along = Math.min(1, Math.max(0, (at - sun.rise) / (sun.set - sun.rise)));
   $("#sun").style.setProperty("--sun", along.toFixed(4));
   $("#sun").classList.toggle("night", at < sun.rise || at > sun.set);
+}
+
+function renderClouds(moment: Moment | null, animate: boolean): void {
+  $("#clouds").hidden = snapshot.demo || spot === null;
+  const cloud = cloudsFor(moment);
+  const later = cloud && cloudsNear(clouds, cloud.at + 3 * 3600);
+  const [height, range] = cloud ? cloudHeight(cloud) : ["—", ""];
+  setText("#cloud-word", cloud ? cloudWord(cloud.cover) : "—", animate);
+  setText("#cloud-cover", cloud ? `${cloud.cover.toFixed(0)}% of the sky` : "Not known now", animate);
+  setText("#cloud-height", height, animate);
+  setText("#cloud-range", range, animate);
+  setText("#cloud-later", later ? `${later.cover.toFixed(0)}%` : "—", animate);
+  setText("#cloud-change", cloud && later ? cloudChange(cloud.cover, later.cover) : "", animate);
+}
+
+const CLOUDS_FRESH_MS = 30 * 60_000;
+const CLOUDS_RETRY_MS = 5 * 60_000;
+
+/** Where the place is on the map, once known. */
+let spot: Point | null = null;
+/** The place that `spot` and `clouds` belong to. */
+let spotOf = "";
+let clouds: CloudHour[] = [];
+let cloudsDue = 0;
+
+/** The clouds at the moment that is shown: now, or an earlier one from the day strip. */
+function cloudsFor(moment: Moment | null): CloudHour | null {
+  if (snapshot.demo) return null;
+  return cloudsNear(clouds, looking === null || !moment ? Date.now() / 1000 : moment.at);
+}
+
+/** Finds the position the extras need. A station is saved by its ID, so its position is in the list. */
+function locate(): void {
+  const { location, extras } = snapshot;
+  if (!extras.details && !extras.map) return;
+  const key = JSON.stringify(location);
+  if (key !== spotOf) {
+    spotOf = key;
+    spot = location?.kind === "coords" ? location : null;
+    clouds = [];
+    cloudsDue = 0;
+    if (location?.kind === "locality") {
+      void loadPlaces().then(({ stations }) => {
+        if (key !== spotOf) return;
+        spot = stations.find((s) => s.id === location.id) ?? null;
+        if (spot) redrawPlace();
+      });
+    }
+  }
+  void loadClouds();
+}
+
+function redrawPlace(): void {
+  renderMoment(looking === null ? snapshot.now : (slots[looking] ?? null));
+  void renderExtras(snapshot);
+  void loadClouds();
+}
+
+/** Asks at most twice an hour, and only while the window is open. */
+async function loadClouds(): Promise<void> {
+  if (!snapshot.extras.details || snapshot.demo || !spot || Date.now() < cloudsDue) return;
+  const key = spotOf;
+  cloudsDue = Date.now() + CLOUDS_FRESH_MS;
+  try {
+    const hours = await api.clouds(spot.latitude, spot.longitude);
+    if (key !== spotOf) return;
+    clouds = hours;
+    redrawPlace();
+  } catch {
+    if (key === spotOf) cloudsDue = Date.now() + CLOUDS_RETRY_MS;
+  }
 }
 
 let map: StreetMap | null = null;
@@ -280,10 +358,7 @@ async function renderExtras(s: Snapshot): Promise<void> {
     map ??= new StreetMap($<HTMLCanvasElement>("#map-canvas"), onPick);
     paintMap();
   }
-  const reading = s.now?.reading;
-  const label =
-    reading?.temperature != null ? `${reading.temperature.toFixed(1)}°` : reading ? `${fixed(reading.rain_accumulation, 1)} mm` : "";
-  map.show(s.location?.kind === "coords" ? s.location : null, label);
+  map.show(spot);
 }
 
 function paintMap(): void {
@@ -303,6 +378,7 @@ function onPick(point: Point | null): void {
 $("#map-in").addEventListener("click", () => map?.zoomBy(1));
 $("#map-out").addEventListener("click", () => map?.zoomBy(-1));
 $("#map-credits").addEventListener("click", () => void api.openLink("map_credits"));
+$("#cloud-credits").addEventListener("click", () => void api.openLink("cloud_credits"));
 $("#map-use").addEventListener("click", async () => {
   if (!picked) return;
   const button = $<HTMLButtonElement>("#map-use");
@@ -324,6 +400,7 @@ $("#more").addEventListener("click", () => main.scrollTo({ top: $("#page").clien
 for (const name of ["details", "map"] as const) {
   $("#show-" + name).addEventListener("change", (e) => {
     snapshot.extras[name] = (e.target as HTMLInputElement).checked;
+    locate();
     if (looking === null) renderMoment(snapshot.now, false);
     void renderExtras(snapshot);
     void api.setExtras(snapshot.extras);

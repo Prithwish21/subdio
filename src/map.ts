@@ -55,7 +55,6 @@ export class StreetMap {
   /** Glide after letting go, in pixels per second. */
   private glide = { x: 0, y: 0 };
   private home: Point | null = null;
-  private label = "";
   private picked: Point | null = null;
   private width = 0;
   private height = 0;
@@ -78,11 +77,10 @@ export class StreetMap {
     this.listen();
   }
 
-  /** Marks the place and, when it is a different one, moves there. */
-  show(home: Point | null, label: string): void {
+  /** Moves to the place when it is a different one. */
+  show(home: Point | null): void {
     const moved = home?.latitude !== this.home?.latitude || home?.longitude !== this.home?.longitude;
     this.home = home;
-    this.label = label;
     if (moved) {
       this.centre = toWorld(home ?? INDIA);
       this.zoom = this.wantedZoom = home ? HOME_ZOOM : MIN_ZOOM;
@@ -329,7 +327,6 @@ export class StreetMap {
     }
 
     if (this.picked) this.ring(this.picked);
-    if (this.home) this.marker(this.home);
     return fading;
   }
 
@@ -364,29 +361,5 @@ export class StreetMap {
       ctx.arc(x, y, 7, 0, Math.PI * 2);
       ctx.stroke();
     }
-  }
-
-  /** A dot on the place, with its reading in a pill above. */
-  private marker(point: Point): void {
-    const { ctx, palette, label } = this;
-    const [x, y] = this.place(point);
-    ctx.fillStyle = palette.paper;
-    ctx.beginPath();
-    ctx.arc(x, y, 7, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = palette.ink;
-    ctx.beginPath();
-    ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    if (!label) return;
-    ctx.font = `600 13px ${getComputedStyle(this.canvas).fontFamily}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const wide = ctx.measureText(label).width + 20;
-    ctx.beginPath();
-    ctx.roundRect(x - wide / 2, y - 39, wide, 26, 13);
-    ctx.fill();
-    ctx.fillStyle = palette.paper;
-    ctx.fillText(label, x, y - 25.5);
   }
 }

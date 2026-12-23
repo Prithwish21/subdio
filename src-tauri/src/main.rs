@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod cache;
+mod clouds;
 mod curtain;
 mod engine;
 mod geocoder;
@@ -76,6 +77,11 @@ async fn find_places(engine: State<'_, Engine>, words: String) -> Result<Vec<geo
 }
 
 #[tauri::command]
+async fn cloud_hours(engine: State<'_, Engine>, latitude: f64, longitude: f64) -> Result<Vec<clouds::Hour>, String> {
+    clouds::fetch(engine.http(), latitude, longitude).await
+}
+
+#[tauri::command]
 fn painted(curtain: State<'_, Curtain>) {
     curtain.painted();
 }
@@ -125,6 +131,7 @@ fn set_motion(engine: State<'_, Engine>, motion: Motion) {
 enum Link {
     Dashboard,
     MapCredits,
+    CloudCredits,
 }
 
 #[tauri::command]
@@ -132,6 +139,7 @@ fn open_link(link: Link) {
     let url = match link {
         Link::Dashboard => "https://www.weatherunion.com/dashboard/",
         Link::MapCredits => "https://www.openstreetmap.org/copyright",
+        Link::CloudCredits => "https://open-meteo.com/",
     };
     if let Err(e) = std::process::Command::new("explorer.exe").arg(url).spawn() {
         eprintln!("could not open the browser: {e}");
@@ -398,6 +406,7 @@ fn main() {
             refresh,
             set_location,
             find_places,
+            cloud_hours,
             painted,
             set_api_key,
             set_name,

@@ -87,3 +87,32 @@ export function sunTimes(latitude: number, longitude: number, date: Date): { ris
   const toTime = (days: number) => (days + 10_957.5) * DAY_MS;
   return { rise: toTime(transit - half), set: toTime(transit + half) };
 }
+
+/** One hour of cloud cover in percent, in total and at each height. `at` is in Unix seconds. */
+export interface CloudHour {
+  at: number;
+  cover: number;
+  low: number;
+  mid: number;
+  high: number;
+}
+
+/** The hour closest to a moment, or null if none is within 90 minutes. */
+export function cloudsNear(hours: CloudHour[], at: number): CloudHour | null {
+  let best: CloudHour | null = null;
+  for (const hour of hours) if (!best || Math.abs(hour.at - at) < Math.abs(best.at - at)) best = hour;
+  return best && Math.abs(best.at - at) <= 5400 ? best : null;
+}
+
+export const cloudWord = (cover: number) =>
+  cover < 10 ? "Clear" : cover < 35 ? "Mostly clear" : cover < 65 ? "Partly cloudy" : cover < 90 ? "Mostly cloudy" : "Overcast";
+
+/** Which height has the most cloud. */
+export function cloudHeight({ cover, low, mid, high }: CloudHour): [name: string, range: string] {
+  if (cover < 10) return ["—", "Hardly any cloud"];
+  if (low >= mid && low >= high) return ["Low", "Below 3 km"];
+  return mid >= high ? ["Middle", "3 to 8 km"] : ["High", "Above 8 km"];
+}
+
+export const cloudChange = (now: number, later: number) =>
+  later - now > 10 ? "More cloud" : later - now < -10 ? "Less cloud" : "About the same";
