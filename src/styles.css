@@ -176,7 +176,7 @@ h3 { margin-bottom: 10px; font-size: 13px; font-weight: 600; }
 .row, .switch-row { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
 .row span { color: var(--muted); }
 .row .figure { color: var(--text); }
-.row input.wide { width: 180px; }
+.row input.wide { width: 180px; text-align: left; }
 .row input:not(.wide) { width: 58px; }
 .row input { padding: 3px 0; text-align: right; color: var(--text); }
 input:not([type="checkbox"], [type="radio"]) {
