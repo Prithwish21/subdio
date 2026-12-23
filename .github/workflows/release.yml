@@ -24,7 +24,9 @@ jobs:
       - run: npm ci
       - name: Build the page
         run: npm run build
-      - name: Test
+      - name: Test the page
+        run: npm test
+      - name: Test the app
         run: cargo test --locked
         working-directory: src-tauri
       - name: Build the installer

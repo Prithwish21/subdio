@@ -1,8 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { Found } from "./places";
 
 export type Condition = "clear_day" | "clear_night" | "rain" | "heavy_rain" | "windy" | "humid_haze";
-export type Problem = "unsupported" | "invalid_key" | "quota_exceeded" | "unavailable" | "offline";
+export type Problem = "unsupported" | "invalid_key" | "quota_exceeded" | "refused" | "unavailable" | "offline";
 export type Theme = "black" | "white" | "monsoon" | "indigo" | "marigold" | "lotus";
 export type Motion = "normal" | "smooth";
 
@@ -76,7 +77,12 @@ declare global {
 export const api = {
   snapshot: () => invoke<Snapshot>("get_snapshot"),
   refresh: () => invoke<{ fetched: boolean; snapshot: Snapshot }>("refresh"),
-  setLocation: (location: Location) => invoke<Snapshot>("set_location", { location }),
+  /** `fallbacks` are other stations for the same place, asked if the first has no temperature. */
+  setLocation: (location: Location, fallbacks: Location[] = []) =>
+    invoke<Snapshot>("set_location", { location, fallbacks }),
+  findPlaces: (words: string) => invoke<Found[]>("find_places", { words }),
+  /** Says that the page has drawn itself after being woken, so the window can fade in. */
+  painted: () => invoke<void>("painted"),
   setApiKey: (key: string) => invoke<Snapshot>("set_api_key", { key }),
   setName: (name: string) => invoke<Snapshot>("set_name", { name }),
   setMotion: (motion: Motion) => invoke<void>("set_motion", { motion }),
@@ -92,5 +98,7 @@ export const api = {
   minimize: () => invoke<void>("minimize_window"),
   hide: () => invoke<void>("hide_window"),
   onWeather: (handler: (snapshot: Snapshot) => void) => listen<Snapshot>("weather", (e) => handler(e.payload)),
+  /** The window went to the tray, as opposed to being minimized. */
+  onStowed: (handler: () => void) => listen("stowed", handler),
   onVisible: (handler: (visible: boolean) => void) => listen<boolean>("visible", (e) => handler(e.payload)),
 };

@@ -97,6 +97,9 @@ pub enum Problem {
     Unsupported,
     InvalidKey,
     QuotaExceeded,
+    /// The firewall in front of the service turned this PC away for a while. It
+    /// answers before the key is looked at, so this says nothing about the key.
+    Refused,
     /// The station or the service is having trouble.
     Unavailable,
     /// The request never got an answer.
@@ -126,6 +129,8 @@ struct RawData {
 
 pub fn parse_response(status: u16, body: &str) -> Result<Reading, Problem> {
     match status {
+        // The firewall answers with a web page, the service itself with JSON.
+        403 if body.trim_start().starts_with('<') => return Err(Problem::Refused),
         401 | 403 => return Err(Problem::InvalidKey),
         429 => return Err(Problem::QuotaExceeded),
         400 | 404 => return Err(Problem::Unsupported),
@@ -173,6 +178,10 @@ impl Client {
             .build()
             .expect("the TLS backend is compiled in");
         Self { http, base: base.to_string() }
+    }
+
+    pub fn http(&self) -> &reqwest::Client {
+        &self.http
     }
 
     pub async fn fetch(&self, api_key: &str, location: &Location) -> Result<Reading, Problem> {
@@ -401,6 +410,7 @@ mod tests {
         assert_eq!(parse_response(200, UNSUPPORTED), Err(Problem::Unsupported));
         assert_eq!(parse_response(200, DOWN), Err(Problem::Unavailable));
         assert_eq!(parse_response(403, "{}"), Err(Problem::InvalidKey));
+        assert_eq!(parse_response(403, "<HTML><HEAD>\n<TITLE>Access Denied"), Err(Problem::Refused));
         assert_eq!(parse_response(429, ""), Err(Problem::QuotaExceeded));
         assert_eq!(parse_response(500, "oops"), Err(Problem::Unavailable));
         assert_eq!(parse_response(200, "<html>"), Err(Problem::Unavailable));

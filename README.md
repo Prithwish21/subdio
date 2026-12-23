@@ -9,6 +9,7 @@ The name comes from the Latin *sub dio*: under the open sky.
 ## What it does
 
 - Shows temperature, humidity, wind and rain from the [Weather Union](https://www.weatherunion.com/) station that covers your place.
+- Finds your place by name. Type a city, an area or a landmark; suggestions appear as you type, forgive small typos and know old names such as Calcutta or Bangalore.
 - Keeps your last 24 hours as a strip of bars. Move along it to look back at any half hour.
 - Sends a Windows notification for rain, heavy rain, heat, cold and high wind. You choose the levels.
 - Has six themes. The top button switches between your light and dark ones, or steps through all six.
@@ -37,7 +38,9 @@ To get a key:
 
 You can change all of this later in Settings, which opens from the place name at the top.
 
-Some stations only measure rain. If your place has one, Subdio shows today's rain in place of a temperature; a point a few kilometres away may have a full station.
+Full weather stations are in and around Delhi, Mumbai, Kolkata, Bengaluru, Hyderabad, Chennai and Pune. In the other cities Weather Union only measures rain. The search marks those places **Rain only**, and Subdio shows today's rain there in place of a temperature.
+
+For a city or a landmark, Subdio asks up to four nearby stations until one reports a temperature. You can also enter coordinates or a Weather Union locality ID.
 
 ## Keyboard
 
@@ -46,7 +49,8 @@ Some stations only measure rain. If your place has one, Subdio shows today's rai
 | `Ctrl` `,` | Open or close Settings |
 | `F5` or `Ctrl` `R` | Refresh |
 | `←` `→` on the day strip | Look back and forward |
-| `Esc` | Close Settings, or return to now |
+| `↑` `↓` `Enter` in the search | Choose a suggestion |
+| `Esc` | Close the suggestions or Settings, or return to now |
 
 ## How it saves API calls
 
@@ -58,7 +62,10 @@ Some stations only measure rain. If your place has one, Subdio shows today's rai
 
 ## Your data
 
-Everything stays on your PC, in `%APPDATA%\app.subdio.desktop`: settings in `config.json`, readings in `cache.json`. The API key is stored there as plain text. Subdio talks only to Weather Union and, if you turn the map on, to OpenStreetMap, which can then see the area you look at.
+Everything stays on your PC, in `%APPDATA%\app.subdio.desktop`: settings in `config.json`, readings in `cache.json`. The API key is stored there as plain text. Subdio talks to Weather Union, and to two other services only when you use them:
+
+- **Place search:** the station list is built in and works offline. When it has fewer than three matches, the words you typed are looked up with [Photon](https://photon.komoot.io/), a free search over OpenStreetMap. Your key and your saved place are not sent.
+- **Map:** if you turn it on, OpenStreetMap can see the area you look at.
 
 ## Build it yourself
 
@@ -81,11 +88,11 @@ npx tauri build
 
 `npx tauri dev` runs the app while you work on it. `npx tauri build` makes the optimized version in `src-tauri\target\release`, with the installer in `bundle\nsis` inside it. If you prefer `cargo tauri dev` and `cargo tauri build`, run `cargo install tauri-cli --locked` once first.
 
-Run the tests with `cargo test` in `src-tauri`.
+Run the tests with `npm test`, and with `cargo test` in `src-tauri`.
 
 ## Credits
 
-Weather readings: [Weather Union](https://www.weatherunion.com/). Map data: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Weather readings: [Weather Union](https://www.weatherunion.com/). Map data and place search: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), searched with [Photon](https://github.com/komoot/photon). The station list comes from [weather-union-rs](https://github.com/croyla/weather-union-rs) by Aayush Rai, used under the MIT License, whose text is in [docs/weather-union-rs-license.txt](docs/weather-union-rs-license.txt). Names were tidied, and most station types were checked again in December 2026.
 
 ## Layout
 
@@ -95,8 +102,12 @@ Weather readings: [Weather Union](https://www.weatherunion.com/). Map data: © [
 | `src-tauri/src/engine.rs` | When to call the API, and the state the window shows |
 | `src-tauri/src/weather.rs` | API client, conditions, alert rules and demo data |
 | `src-tauri/src/cache.rs` | Settings, saved readings, history and the call counter |
+| `src-tauri/src/geocoder.rs` | Online search for places that are not in the station list |
+| `src-tauri/src/curtain.rs` | Fades the window in and out |
 | `src-tauri/src/startup.rs` | The "keep ready after sign-in" setting |
 | `src/app.ts` | The interface |
+| `src/finder.ts` | The search box and its suggestions |
+| `src/places.ts`, `src/stations.txt` | Place names, how they are matched, and the station list |
 | `src/particles.ts` | The sky |
 | `src/details.ts` | Feels like, dew point, sun and moon |
 | `src/map.ts` | The map |

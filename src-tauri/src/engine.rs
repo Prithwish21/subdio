@@ -18,6 +18,8 @@ const MIN: i64 = 60;
 /// A reading younger than this is shown as is when the window opens.
 const CACHE_TTL: i64 = 15 * MIN;
 const MANUAL_COOLDOWN: i64 = 2 * MIN;
+/// The most calls one search result can cost, on top of the first.
+const MAX_FALLBACKS: usize = 3;
 const BACKOFF: [i64; 4] = [2 * MIN, 5 * MIN, 15 * MIN, 30 * MIN];
 /// Older readings no longer count as "it is raining now" or as a live alert.
 const ALERT_MAX_AGE: i64 = 45 * MIN;
@@ -255,22 +257,56 @@ impl Engine {
 
     /// Checks a new place against the API before saving it, so a typo or an
     /// uncovered area is reported while the form is still open.
-    pub async fn set_location(&self, location: Location) -> Result<Outcome, String> {
-        let location = location.normalised()?;
+    ///
+    /// `fallbacks` are other stations for the same place. They are asked in turn
+    /// until one reports a temperature, since any station can be down or have
+    /// lost its thermometer.
+    pub async fn set_location(&self, location: Location, fallbacks: Vec<Location>) -> Result<Outcome, String> {
+        let mut places = vec![location.normalised()?];
+        for fallback in fallbacks.into_iter().take(MAX_FALLBACKS) {
+            places.push(fallback.normalised()?);
+        }
         let _guard = self.in_flight.lock().await;
         let key = {
             let mut s = self.state();
             if s.config.api_key.is_empty() {
                 return Err("Add your Weather Union key first.".into());
             }
-            let fresh = s.cache.get(&location).is_some_and(|e| elapsed(now(), e.fetched_at) < CACHE_TTL);
-            if fresh || s.cache.quota.blocked(now()) {
-                self.adopt(&mut s, location);
+            let known = places.iter().position(|l| {
+                s.cache.get(l).is_some_and(|e| {
+                    let good_enough = places.len() == 1 || e.reading.temperature.is_some();
+                    good_enough && elapsed(now(), e.fetched_at) < CACHE_TTL
+                })
+            });
+            if known.is_some() || s.cache.quota.blocked(now()) {
+                self.adopt(&mut s, places.swap_remove(known.unwrap_or(0)));
                 return Ok(Outcome::default());
             }
             s.config.api_key.clone()
         };
-        let result = self.client.fetch(&key, &location).await;
+
+        let mut best: Option<(Location, Result<Reading, Problem>)> = None;
+        for place in places {
+            let result = self.client.fetch(&key, &place).await;
+            // Asking another station can't help with these.
+            let hopeless = matches!(
+                result,
+                Err(Problem::InvalidKey | Problem::QuotaExceeded | Problem::Refused | Problem::Offline)
+            );
+            let done = hopeless || usefulness(&result) == 3;
+            let spare = match &best {
+                Some((_, kept)) if usefulness(kept) >= usefulness(&result) => Some(result),
+                _ => best.replace((place, result)).map(|(_, replaced)| replaced),
+            };
+            // `record` counts the call that is kept, so only count the others here.
+            if spare.is_some_and(|r| r != Err(Problem::Offline)) {
+                self.state().cache.quota.record(now());
+            }
+            if done {
+                break;
+            }
+        }
+        let (location, result) = best.expect("there is always one place to ask");
         if result == Err(Problem::Unsupported) {
             let mut s = self.state();
             s.cache.quota.record(now());
@@ -279,6 +315,10 @@ impl Engine {
         }
         self.adopt(&mut self.state(), location.clone());
         Ok(self.record(&location, result))
+    }
+
+    pub fn http(&self) -> &reqwest::Client {
+        self.client.http()
     }
 
     fn adopt(&self, s: &mut State, location: Location) {
@@ -421,6 +461,16 @@ impl Engine {
     }
 }
 
+/// Ranks answers for choosing between stations. A temperature is worth the most.
+fn usefulness(result: &Result<Reading, Problem>) -> u8 {
+    match result {
+        Ok(reading) if reading.temperature.is_some() => 3,
+        Ok(_) => 2,
+        Err(Problem::Unsupported) => 0,
+        Err(_) => 1,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -528,6 +578,10 @@ mod tests {
 
     /// A slow local stand-in for the API that counts requests.
     async fn server(status: &'static str, body: &'static str) -> (String, Arc<AtomicU32>) {
+        serve(move |_| (status, body)).await
+    }
+
+    async fn serve(answer: impl Fn(&str) -> (&'static str, &'static str) + Copy + Send + 'static) -> (String, Arc<AtomicU32>) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         let hits = Arc::new(AtomicU32::new(0));
@@ -540,6 +594,7 @@ mod tests {
                     let n = socket.read(&mut buf).await.unwrap();
                     let request = String::from_utf8_lossy(&buf[..n]).to_ascii_lowercase();
                     assert!(request.contains("x-zomato-api-key: test-key"));
+                    let (status, body) = answer(&request);
                     tokio::time::sleep(Duration::from_millis(50)).await;
                     let reply = format!(
                         "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -580,11 +635,11 @@ mod tests {
         let (url, hits) = server("200 OK", WET_BODY).await;
         let dir = temp_dir("first-start");
         let e = Engine::new(dir.clone(), &url);
-        assert!(e.set_location(place()).await.is_err());
+        assert!(e.set_location(place(), vec![]).await.is_err());
         assert_eq!(hits.load(Ordering::SeqCst), 0);
         e.set_api_key(KEY).await.unwrap();
         assert!(e.snapshot().now.is_none());
-        e.set_location(place()).await.unwrap();
+        e.set_location(place(), vec![]).await.unwrap();
         assert_eq!(e.snapshot().history.len(), 1);
         assert_eq!(e.snapshot().calls_today, 2);
         std::fs::remove_dir_all(dir).unwrap();
@@ -613,12 +668,73 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
+    fn station(id: &str) -> Location {
+        Location::Locality { name: "Town".into(), id: id.into() }
+    }
+
+    /// Stands in for four stations, each with its own trouble.
+    fn town(request: &str) -> (&'static str, &'static str) {
+        const DOWN: &str = r#"{"message":"temporarily unavailable","device_type":1,"locality_weather_data":{}}"#;
+        const GAUGE: &str = r#"{"message":"","device_type":2,"locality_weather_data":{"rain_intensity":0,"rain_accumulation":3}}"#;
+        match request {
+            r if r.contains("locality_id=down") => ("200 OK", DOWN),
+            r if r.contains("locality_id=gauge") => ("200 OK", GAUGE),
+            r if r.contains("locality_id=full") => ("200 OK", WET_BODY),
+            _ => ("403 Forbidden", "<HTML>Access Denied</HTML>"),
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_place_uses_its_first_station_with_a_temperature() {
+        let (url, hits) = serve(town).await;
+        let dir = temp_dir("fallbacks");
+        let e = engine(&dir, &url);
+        e.set_location(station("down"), vec![station("gauge"), station("full"), station("down")]).await.unwrap();
+        assert_eq!(e.snapshot().location, Some(station("full")));
+        assert_eq!(e.snapshot().now.unwrap().reading.temperature, Some(24.0));
+        assert_eq!(e.snapshot().problem, None);
+        // Three stations were asked, and every call counts.
+        assert_eq!(hits.load(Ordering::SeqCst), 3);
+        assert_eq!(e.snapshot().calls_today, 3);
+
+        // Picked again within the cache time, it costs nothing.
+        e.set_location(station("down"), vec![station("gauge"), station("full")]).await.unwrap();
+        assert_eq!(e.snapshot().location, Some(station("full")));
+        assert_eq!(hits.load(Ordering::SeqCst), 3);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_place_makes_do_with_a_rain_gauge() {
+        let (url, _) = serve(town).await;
+        let dir = temp_dir("gauge");
+        let e = engine(&dir, &url);
+        e.set_location(station("down"), vec![station("gauge"), station("down")]).await.unwrap();
+        assert_eq!(e.snapshot().location, Some(station("gauge")));
+        assert_eq!(e.snapshot().calls_today, 3);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_firewall_page_is_not_a_wrong_key() {
+        let (url, hits) = serve(town).await;
+        let dir = temp_dir("firewall");
+        let e = engine(&dir, &url);
+        // Asking the other stations would only make it worse.
+        e.set_location(station("blocked"), vec![station("full")]).await.unwrap();
+        assert_eq!(hits.load(Ordering::SeqCst), 1);
+        assert_eq!(e.snapshot().problem, Some(Problem::Refused));
+        // It is asked again later, which a wrong key is not.
+        assert!(e.state().should_fetch(Trigger::Poll, now() + 2 * MIN, 12));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn quota_reply_trips_the_breaker() {
         let (url, hits) = server("429 Too Many Requests", "").await;
         let dir = temp_dir("quota");
         let e = engine(&dir, &url);
-        e.set_location(place()).await.unwrap();
+        e.set_location(place(), vec![]).await.unwrap();
         e.refresh(Trigger::Manual).await;
         e.refresh(Trigger::Poll).await;
         assert_eq!(hits.load(Ordering::SeqCst), 1);
@@ -631,7 +747,7 @@ mod tests {
         let (url, _) = server("400 Bad Request", "{}").await;
         let dir = temp_dir("unsupported");
         let e = engine(&dir, &url);
-        assert!(e.set_location(place()).await.is_err());
+        assert!(e.set_location(place(), vec![]).await.is_err());
         assert!(e.snapshot().location.is_none());
         assert_eq!(e.snapshot().calls_today, 1);
         std::fs::remove_dir_all(dir).unwrap();

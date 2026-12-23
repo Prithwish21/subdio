@@ -156,7 +156,7 @@
       </div>
       <div data-step="place" hidden>
         <h2>Where are you?</h2>
-        <p class="hint">Pick a city, or enter exact coordinates. It becomes your default.</p>
+        <p class="hint">Search for a city, an area or a landmark. It becomes your default.</p>
         <div data-location-form></div>
         <label class="switch-row keep">Keep ready after sign-in<input id="welcome-ready" type="checkbox" class="switch" checked /></label>
         <p class="hint">Waits in the tray, so the weather opens at once.</p>
@@ -171,6 +171,11 @@
         </button>
       </div>
       <div class="sheet-body">
+        <section>
+          <h3>Location</h3>
+          <div data-location-form></div>
+        </section>
+
         <section>
           <h3>Look</h3>
           <div id="themes" class="swatches" role="radiogroup" aria-label="Theme"></div>
@@ -189,11 +194,6 @@
               <label><input type="radio" name="top-button" value="all" /><span>All themes</span></label>
             </div>
           </div>
-        </section>
-
-        <section>
-          <h3>Location</h3>
-          <div data-location-form></div>
         </section>
 
         <section>
@@ -260,21 +260,27 @@
 
     <template id="location-form">
       <form class="location-form" novalidate>
+        <div class="find">
+          <input name="query" placeholder="City, area or landmark" aria-label="City, area or landmark" autocomplete="off" spellcheck="false" maxlength="80" />
+        </div>
         <div class="chips" data-cities></div>
-        <div class="segments" role="radiogroup" aria-label="Find by">
-          <label><input type="radio" name="mode" value="coords" checked /><span>Coordinates</span></label>
-          <label><input type="radio" name="mode" value="locality" /><span>Locality ID</span></label>
+        <div class="exact" hidden>
+          <div class="segments" role="radiogroup" aria-label="Find by">
+            <label><input type="radio" name="mode" value="coords" checked /><span>Coordinates</span></label>
+            <label><input type="radio" name="mode" value="locality" /><span>Locality ID</span></label>
+          </div>
+          <div class="fields" data-mode="coords">
+            <input name="latitude" inputmode="decimal" placeholder="Latitude" aria-label="Latitude" autocomplete="off" />
+            <input name="longitude" inputmode="decimal" placeholder="Longitude" aria-label="Longitude" autocomplete="off" />
+          </div>
+          <div class="fields" data-mode="locality" hidden>
+            <input name="id" placeholder="ZWL005764" aria-label="Locality ID" autocomplete="off" spellcheck="false" />
+          </div>
+          <input name="name" placeholder="Name (optional)" aria-label="Name" autocomplete="off" maxlength="40" />
         </div>
-        <div class="fields" data-mode="coords">
-          <input name="latitude" inputmode="decimal" placeholder="Latitude" aria-label="Latitude" autocomplete="off" />
-          <input name="longitude" inputmode="decimal" placeholder="Longitude" aria-label="Longitude" autocomplete="off" />
-        </div>
-        <div class="fields" data-mode="locality" hidden>
-          <input name="id" placeholder="ZWL005764" aria-label="Locality ID" autocomplete="off" spellcheck="false" />
-        </div>
-        <input name="name" placeholder="Name (optional)" aria-label="Name" autocomplete="off" maxlength="40" />
         <p class="message" role="alert"></p>
         <button class="button primary">Use this location</button>
+        <button type="button" class="link quiet" data-switch>Enter coordinates or an ID</button>
       </form>
     </template>
   </body>

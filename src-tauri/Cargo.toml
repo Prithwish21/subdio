@@ -1,6 +1,6 @@
 [package]
 name = "subdio"
-version = "0.1.0"
+version = "0.2.0"
 description = "A quiet, monochrome weather app for Windows, powered by Weather Union"
 edition = "2021"
 rust-version = "1.82"
@@ -17,6 +17,7 @@ tokio = { version = "1", features = ["sync", "time", "macros", "rt"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_Graphics_Dwm", "Win32_UI_WindowsAndMessaging"] }
 windows-core = "0.62"
 windows-registry = "0.6"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }

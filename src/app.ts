@@ -1,5 +1,6 @@
 import { api, type Location, type Moment, type Motion, type Problem, type Snapshot, type Theme } from "./bridge";
 import { comfort, compassPoint, dewPoint, feelsLike, moonLit, moonName, sunTimes, windName } from "./details";
+import { attachFinder, loadPlaces, type Choice } from "./finder";
 import { iconFor, moonPhase, type Look } from "./icons";
 import type { Point, StreetMap } from "./map";
 import { Sky } from "./particles";
@@ -91,6 +92,7 @@ const PROBLEMS: Record<Problem, string> = {
   quota_exceeded: "Quota limit reached",
   invalid_key: "API key not accepted",
   unsupported: "Location not covered",
+  refused: "Weather Union is busy",
   unavailable: "Station unavailable",
   offline: "Offline",
 };
@@ -636,62 +638,104 @@ function buildKeyForm(slot: Element): void {
 
 // ----------------------------------------------------------------- Location
 
-// Points that Weather Union covered when checked on 2026-12-23.
-const CITIES: [name: string, latitude: number, longitude: number][] = [
-  ["Kolkata", 22.518, 88.363],
-  ["Delhi", 28.6315, 77.2167],
-  ["Mumbai", 19.1176, 72.906],
-  ["Bengaluru", 12.9784, 77.6408],
-  ["Hyderabad", 17.4401, 78.3489],
-  ["Chennai", 13.085, 80.2101],
-  ["Pune", 18.5362, 73.894],
-];
+/** The cities with full weather stations. Everywhere else only rain is measured. */
+const CITIES = ["Kolkata", "Delhi", "Mumbai", "Bengaluru", "Hyderabad", "Chennai", "Pune"];
 
 function buildLocationForm(slot: Element): void {
   slot.append($<HTMLTemplateElement>("#location-form").content.cloneNode(true));
   const form = $<HTMLFormElement>("form", slot);
   const field = (name: string) => $<HTMLInputElement>(`input[name="${name}"]`, form);
   const mode = () => $<HTMLInputElement>('input[name="mode"]:checked', form).value;
+  const message = $(".message", form);
   const firstStart = slot.closest("#welcome") !== null;
+  let exact = false;
+  let chosen: Choice | null = null;
 
   const sync = () => {
+    $(".find", form).hidden = $("[data-cities]", form).hidden = exact;
+    $(".exact", form).hidden = !exact;
+    // In Settings a pick is used at once. The first start has one more choice below.
+    $(".primary", form).hidden = !exact && !firstStart;
+    $("[data-switch]", form).textContent = exact ? "Search by name" : "Enter coordinates or an ID";
     for (const group of form.querySelectorAll<HTMLElement>("[data-mode]")) group.hidden = group.dataset.mode !== mode();
-    const at = mode() === "coords" ? `${field("latitude").value},${field("longitude").value}` : "";
-    for (const chip of form.querySelectorAll<HTMLElement>(".chip")) chip.ariaPressed = String(chip.dataset.at === at);
+    for (const chip of form.querySelectorAll<HTMLElement>(".chip")) {
+      chip.ariaPressed = String(chip.textContent === chosen?.name);
+    }
   };
 
-  for (const [name, latitude, longitude] of CITIES) {
-    const chip = makeChip(name, () => {
-      $<HTMLInputElement>('input[value="coords"]', form).checked = true;
-      field("latitude").value = String(latitude);
-      field("longitude").value = String(longitude);
-      field("name").value = name;
-      $(".message", form).textContent = "";
-      sync();
+  const send = (location: Location, fallbacks: Location[] = []) =>
+    submitForm(form, "Checking", async () => {
+      const next = await api.setLocation(location, fallbacks);
+      if (firstStart) await keepReady($<HTMLInputElement>("#welcome-ready").checked);
+      return next;
     });
-    chip.dataset.at = `${latitude},${longitude}`;
+
+  const useChoice = ({ name, stations }: Choice) => {
+    const [location, ...fallbacks] = stations.map(({ id }): Location => ({ kind: "locality", name, id }));
+    if (location) void send(location, fallbacks);
+  };
+
+  const choose = (choice: Choice) => {
+    chosen = choice;
+    message.textContent = "";
+    sync();
+    if (!firstStart) useChoice(choice);
+  };
+
+  const finder = attachFinder({
+    input: field("query"),
+    box: $(".find", form),
+    status: message,
+    here: () => {
+      const at = snapshot.location;
+      return at?.kind === "locality" ? { id: at.id } : at;
+    },
+    choose,
+  });
+
+  for (const name of CITIES) {
+    const chip = makeChip(name, async () => {
+      const city = (await loadPlaces()).city(name);
+      if (!city) return;
+      field("query").value = name;
+      choose({ name, stations: city.stations });
+    });
     $("[data-cities]", form).append(chip);
   }
-  form.addEventListener("input", sync);
+
+  $("[data-switch]", form).addEventListener("click", () => {
+    exact = !exact;
+    message.textContent = "";
+    sync();
+    field(exact ? "latitude" : "query").focus();
+  });
+  form.addEventListener("input", (event) => {
+    if (event.target === field("query")) chosen = null;
+    sync();
+  });
+  form.addEventListener("reset", () => (chosen = null));
+  sync();
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (!exact) {
+      const choice = chosen ?? finder.best();
+      if (choice) useChoice(choice);
+      else message.textContent ||= "Type a place and pick it from the list.";
+      return;
+    }
     const name = field("name").value;
     let location: Location = { kind: "locality", name, id: field("id").value };
     if (mode() === "coords") {
       const latitude = parseFloat(field("latitude").value);
       const longitude = parseFloat(field("longitude").value);
       if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
-        $(".message", form).textContent = "Pick a city, or enter a latitude and longitude.";
+        message.textContent = "Enter a latitude and a longitude.";
         return;
       }
       location = { kind: "coords", name, latitude, longitude };
     }
-    void submitForm(form, "Checking", async () => {
-      const next = await api.setLocation(location);
-      if (firstStart) await keepReady($<HTMLInputElement>("#welcome-ready").checked);
-      return next;
-    });
+    void send(location);
   });
 }
 
@@ -820,6 +864,23 @@ addEventListener("blur", updateAwake);
 addEventListener("pointermove", (e) => sky.lookTowards((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1));
 document.addEventListener("pointerleave", () => sky.lookTowards(0, 0));
 
+/**
+ * The window is still invisible when this runs. It fades in as soon as the page
+ * has drawn, and the weather rises into place along with it.
+ */
+function arrive(): void {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (!still.matches) {
+        for (const part of [$(".bar"), main]) {
+          part.animate([{ transform: "translateY(16px)" }, { transform: "none" }], { duration: 520, easing: EASE });
+        }
+      }
+      void api.painted();
+    }),
+  );
+}
+
 async function start(): Promise<void> {
   document.querySelectorAll("[data-key-form]").forEach(buildKeyForm);
   document.querySelectorAll("[data-location-form]").forEach(buildLocationForm);
@@ -827,11 +888,15 @@ async function start(): Promise<void> {
   render(snapshot);
   updateAwake();
   requestAnimationFrame(() => (started = true));
+  arrive();
 
   await api.onWeather(render);
+  // Opened from the tray, it shows the weather and not where Settings was left.
+  await api.onStowed(() => toggleSettings(false));
   await api.onVisible((visible) => {
     shown = visible;
     updateAwake();
+    if (visible) arrive();
   });
   render(await api.snapshot()); // Anything that changed while the page loaded.
   ready.checked = await api.startsWithWindows();

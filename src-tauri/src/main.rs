@@ -1,7 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod cache;
+mod curtain;
 mod engine;
+mod geocoder;
 mod startup;
 mod weather;
 
@@ -21,6 +23,7 @@ use webview2_com::{ProcessFailedEventHandler, TrySuspendCompletedHandler};
 use windows_core::Interface;
 
 use cache::{Extras, Motion, Theme};
+use curtain::Curtain;
 use engine::{Engine, Outcome, Snapshot, Trigger};
 use weather::{Alert, Location, Thresholds};
 
@@ -31,6 +34,10 @@ const TICK: Duration = Duration::from_secs(30);
 
 /// A crash sooner than this after starting is not answered with a restart.
 const CRASH_GUARD: Duration = Duration::from_secs(20);
+
+/// How long the window may stay out of sight while its page wakes or loads.
+const WAKE_PATIENCE: Duration = Duration::from_millis(250);
+const LOAD_PATIENCE: Duration = Duration::from_millis(1200);
 
 #[tauri::command]
 fn get_snapshot(engine: State<'_, Engine>) -> Snapshot {
@@ -52,10 +59,25 @@ async fn refresh(app: AppHandle, engine: State<'_, Engine>) -> Result<Refreshed,
 }
 
 #[tauri::command]
-async fn set_location(app: AppHandle, engine: State<'_, Engine>, location: Location) -> Result<Snapshot, String> {
-    let outcome = engine.set_location(location).await?;
+async fn set_location(
+    app: AppHandle,
+    engine: State<'_, Engine>,
+    location: Location,
+    fallbacks: Vec<Location>,
+) -> Result<Snapshot, String> {
+    let outcome = engine.set_location(location, fallbacks).await?;
     publish(&app, outcome);
     Ok(engine.snapshot())
+}
+
+#[tauri::command]
+async fn find_places(engine: State<'_, Engine>, words: String) -> Result<Vec<geocoder::Place>, String> {
+    geocoder::find(engine.http(), &words).await
+}
+
+#[tauri::command]
+fn painted(curtain: State<'_, Curtain>) {
+    curtain.painted();
 }
 
 #[tauri::command]
@@ -148,8 +170,11 @@ fn hide_window(window: WebviewWindow) {
 
 fn send_to_tray(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
-        let _ = window.hide();
-        set_hidden(app, true);
+        curtain::close(&window, |window| {
+            let _ = window.hide();
+            let _ = window.emit("stowed", ());
+            set_hidden(window.app_handle(), true);
+        });
     }
 }
 
@@ -221,11 +246,21 @@ fn rest_webview(webview: &Webview, rest: bool) {
 }
 
 fn show_window(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
+    let Some(window) = app.get_webview_window("main") else { return };
+    let present = || {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
         set_hidden(app, false);
+    };
+    if app.state::<Curtain>().is_closing() {
+        curtain::reopen(&window);
+        let _ = window.set_focus();
+    } else if window.is_visible().unwrap_or(false) {
+        // Behind other windows, or minimized, which Windows animates itself.
+        present();
+    } else {
+        curtain::open(&window, WAKE_PATIENCE, present);
     }
 }
 
@@ -237,10 +272,16 @@ fn create_window(app: &AppHandle, visible: bool) -> tauri::Result<()> {
     WebviewWindowBuilder::from_config(app, config)?
         .background_color(background(engine.theme()))
         .initialization_script(format!("window.SNAPSHOT = {snapshot};"))
-        .visible(visible)
+        .visible(false)
         .build()?;
     if let Some(window) = app.get_webview_window("main") {
         restart_after_crash(window.as_ref());
+        if visible {
+            curtain::open(&window, LOAD_PATIENCE, || {
+                let _ = window.show();
+                let _ = window.set_focus();
+            });
+        }
     }
     Ok(())
 }
@@ -310,6 +351,7 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             app.manage(Engine::new(app.path().app_data_dir()?, weather::BASE_URL));
+            app.manage(Curtain::default());
             build_tray(app)?;
             // At sign-in the page is loaded out of sight, then put to rest.
             let quiet = std::env::args().any(|a| a == startup::TRAY_FLAG);
@@ -355,6 +397,8 @@ fn main() {
             get_snapshot,
             refresh,
             set_location,
+            find_places,
+            painted,
             set_api_key,
             set_name,
             set_theme,
