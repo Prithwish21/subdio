@@ -196,15 +196,18 @@ nav a[aria-current] { color: var(--text); }
 .skies { padding: 64px 0 72px; border-top: 1px solid var(--line); }
 .skies > p { margin-top: 6px; color: var(--muted); }
 .deck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 32px; padding: 0; list-style: none; }
-.window.sim { --line: rgba(var(--ink), 0.16); width: auto; height: 404px; padding-bottom: 20px; color: var(--text); transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-origin: center; box-shadow: 0 0 0 1px var(--line); transition: opacity 600ms var(--ease) calc(var(--n) * 90ms), translate 900ms var(--ease) calc(var(--n) * 90ms), transform 400ms var(--ease); }
+.window.sim { --line: rgba(var(--ink), 0.16); width: auto; height: 440px; padding-bottom: 6px; color: var(--text); transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-origin: center; box-shadow: 0 0 0 1px var(--line); transition: opacity 600ms var(--ease) calc(var(--n) * 90ms), translate 900ms var(--ease) calc(var(--n) * 90ms), transform 400ms var(--ease); }
 /* The window rises first. Then its weather comes in, part after part. */
-.sim .icon, .sim .temperature, .sim .label, .window.sim :is(.alert, .metrics) { transition: opacity 500ms var(--ease) var(--wait), translate 800ms var(--ease) var(--wait), scale 800ms var(--ease) var(--wait); --wait: calc(var(--n) * 90ms + var(--turn, 0) * 70ms); }
+.sim .icon, .sim .temperature, .sim .label, .window.sim :is(.alert, .metrics, .dial) { transition: opacity 500ms var(--ease) var(--wait), translate 800ms var(--ease) var(--wait), scale 800ms var(--ease) var(--wait); --wait: calc(var(--n) * 90ms + var(--turn, 0) * 70ms); }
 .sim .label { --turn: 1; }
 .sim .icon, .sim .alert { --turn: 2; }
-.sim .metrics { --turn: 3; }
+.sim :is(.metrics, .dial) { --turn: 3; }
+/* Once it is there, it answers at once. */
+.sim.settled { --n: 0 !important; }
+.sim.settled :is(.icon, .temperature, .label, .alert, .metrics, .dial) { --turn: 0; }
 @media (scripting: enabled) {
   .sim:not(.risen) { opacity: 0; translate: 0 44px; }
-  .sim:not(.awake) :is(.temperature, .label, .metrics) { opacity: 0; translate: 0 16px; }
+  .sim:not(.awake) :is(.temperature, .label, .metrics, .dial) { opacity: 0; translate: 0 16px; }
   .window.sim:not(.awake) .metrics { opacity: 0; }
   .sim:not(.awake) .icon { opacity: 0; scale: 0.7; }
   .window.sim:not(.awake) .alert { opacity: 0; scale: 0.86; }
@@ -214,6 +217,20 @@ nav a[aria-current] { color: var(--text); }
 .sim.held::after { opacity: 1; }
 .sim .bar { margin: 0; }
 .sim .alert small { font-size: inherit; }
+.sim .alert i { font-style: normal; }
+/* Its place stays free without an alert, so that nothing jumps when one comes. */
+.window.sim .alert:not(.on) { opacity: 0; scale: 0.86; }
+.sim .metrics { border-bottom: 0; }
+.dial { display: flex; align-items: center; gap: 14px; height: 46px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.dial input { flex: 1; min-width: 0; height: 44px; margin: 0; appearance: none; -webkit-appearance: none; background: none; cursor: grab; touch-action: pan-y; }
+.dial input:active { cursor: grabbing; }
+.dial input::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: linear-gradient(to right, var(--text) calc(var(--fill) * 100%), rgba(var(--ink), 0.25) 0); }
+.dial input::-moz-range-track { height: 2px; border-radius: 1px; background: linear-gradient(to right, var(--text) calc(var(--fill) * 100%), rgba(var(--ink), 0.25) 0); }
+.dial input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -8px; border: 0; border-radius: 50%; background: var(--text); transition: scale 200ms var(--ease); }
+.dial input::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--text); transition: scale 200ms var(--ease); }
+.dial input:active::-webkit-slider-thumb { scale: 1.25; }
+.dial input:active::-moz-range-thumb { scale: 1.25; }
+.dial input:focus-visible { outline: 1px solid var(--text); outline-offset: -6px; border-radius: 8px; }
 .sim .bar small { color: var(--muted); font-size: 12px; font-weight: 400; }
 .sim .temperature span { font-size: 84px; }
 .sim .temperature i { margin-top: 10px; font-size: 32px; }

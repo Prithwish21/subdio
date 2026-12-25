@@ -279,9 +279,9 @@ setInterval(() => {
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 /** Lets a number run to its new value. */
 function count(where: Element, to: number, digits: number, from = Number(where.textContent), ms = 900): void {
-  if (calm.matches || from === to) return void (where.textContent = to.toFixed(digits));
-  const mine = String(performance.now()), begin = performance.now();
+  const begin = performance.now(), mine = String(begin);
   (where as HTMLElement).dataset.run = mine;
+  if (calm.matches || !ms || from === to || Number.isNaN(from)) return void (where.textContent = to.toFixed(digits));
   const step = (now: number) => {
     if ((where as HTMLElement).dataset.run !== mine) return;
     const part = Math.min(1, Math.max(0, (now - begin) / ms));
@@ -295,34 +295,69 @@ const deck = document.querySelector<HTMLElement>(".deck")!, dots = document.quer
 interface Simulated { sky: Sky; seen: number; sway(): void; wake(): void }
 const simulated = new Map<Element, Simulated>();
 
+type Made = Record<"hour" | "temperature" | "humidity" | "wind" | "from" | "rain" | "today", number>;
 /** Made only once somebody comes near, so that the page itself opens as fast as before. */
 function simulate(box: HTMLElement): Simulated {
-  const { sky: name, rain, wind, from } = box.dataset, sky = new Sky(box.querySelector("canvas")!, () => {});
-  const show = (part: number) => {
-    const falls = Number(rain) * part, blows = Number(wind) * part;
-    sky.show(name as Condition, falls, blows, Number(from));
-    count(box.querySelector(".rain")!, falls, 2);
-    count(box.querySelector(".wind")!, blows * 3.6, 0);
-    const detail = box.querySelector(".alert span");
-    if (detail && Number(rain)) count(detail, falls, 2);
-    else if (detail && name === "windy") count(detail, blows * 3.6, 0);
+  const start: Made = JSON.parse(box.dataset.now!), changes = box.dataset.changes as keyof Made, part = (name: string) => box.querySelector<HTMLElement>(name)!;
+  const sky = new Sky(box.querySelector("canvas")!, () => {}), dial = box.querySelector("input")!, icon = part(".icon"), alert = part(".alert");
+  const midnight = Math.floor(Date.now() / 86_400_000) * 86_400 - 19_800;
+  let made = start, before = "", touched = false;
+
+  /** Follows the same rules as the live window. */
+  const show = (next: Made, ms: number) => {
+    made = next;
+    const { hour, temperature, humidity, wind, from, rain, today } = made, at = midnight + hour * 3600, reading = sample(temperature, humidity, wind, from, rain, today);
+    const condition = conditionOf(reading, at), warning = alertOf(reading);
+    sky.show(condition, rain, wind, from);
+    if (condition !== before) {
+      icon.innerHTML = iconFor(condition, at);
+      part(".label").textContent = LABELS[condition];
+      if (before && !calm.matches) for (const one of [icon.firstElementChild!, part(".label")]) one.animate([{ opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1 }], { duration: 450, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      before = condition;
+    }
+    count(part(".rain"), rain, 2, undefined, ms);
+    count(part(".wind"), wind * 3.6, 0, undefined, ms);
+    count(part(".humidity"), humidity, 0, undefined, ms);
+    alert.classList.toggle("on", Boolean(warning));
+    alert.ariaHidden = String(!warning);
+    if (warning) {
+      const [value, unit] = warning[1].split(" ") as [string, string];
+      part(".alert b").textContent = warning[0];
+      part(".alert i").textContent = unit;
+      count(part(".alert span"), Number(value), value.split(".")[1]?.length ?? 0, undefined, ms);
+    }
+    const minutes = Math.round((hour % 1) * 60), clock = `${Math.floor(hour) % 12 || 12}${minutes ? `:${minutes}` : ""} ${hour < 12 ? "AM" : "PM"}`;
+    part(".time").textContent = clock;
+    dial.ariaValueText = changes === "hour" ? clock : changes === "rain" ? `${rain.toFixed(2)} mm a minute` : changes === "wind" ? `${(wind * 3.6).toFixed(0)} km/h` : changes === "humidity" ? `${humidity} percent` : `${temperature.toFixed(1)} degrees`;
   };
   sky.setMotion("normal");
   sky.setPace("off");
   sky.setInk(getComputedStyle(box).getPropertyValue("--ink").trim());
-  box.querySelector(".icon")!.innerHTML = iconFor(name as Look, Date.now() / 1000);
-  show(1);
-  const temperature = box.querySelector(".temperature span")!, warmth = Number(temperature.textContent);
+  const warm = part(".temperature span");
+  dial.value = String(start[changes]);
+  show(start, 0);
   const wake = () => {
-    if (!box.classList.contains("awake")) count(temperature, warmth, 1, warmth - 9, 1400);
+    if (box.classList.contains("awake")) return;
+    count(warm, made.temperature, 1, made.temperature - 9, 1400);
     box.classList.add("awake");
+    setTimeout(() => box.classList.add("settled"), 1600);
   };
-  box.addEventListener("click", () => sky.stir());
+  dial.addEventListener("input", () => {
+    touched = true;
+    box.classList.add("settled");
+    const value = Number(dial.value);
+    dial.style.setProperty("--fill", ((value - Number(dial.min)) / (Number(dial.max) - Number(dial.min))).toFixed(3));
+    show({ ...made, [changes]: value }, 0);
+    count(warm, made.temperature, 1, undefined, 0);
+  });
+  box.addEventListener("click", ({ target }) => (target as Element).closest(".dial") || sky.stir());
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     box.addEventListener("pointerenter", () => (box.classList.add("held"), sky.stir()));
-    box.addEventListener("pointermove", ({ clientX, clientY }) => {
+    box.addEventListener("pointermove", ({ clientX, clientY, target }) => {
+      /* The window lies still under a hand on the slider. */
+      const still = calm.matches || (target as Element).closest(".dial");
       const { left, top, width, height } = box.getBoundingClientRect(), x = (clientX - left) / width, y = (clientY - top) / height;
-      const now: Record<string, string> = { "--x": `${x * 100}%`, "--y": `${y * 100}%`, ...(!calm.matches && { "--rx": `${(0.5 - y) * 7}deg`, "--ry": `${(x - 0.5) * 7}deg` }) };
+      const now: Record<string, string> = { "--x": `${x * 100}%`, "--y": `${y * 100}%`, "--rx": still ? "0deg" : `${(0.5 - y) * 7}deg`, "--ry": still ? "0deg" : `${(x - 0.5) * 7}deg` };
       for (const [property, value] of Object.entries(now)) box.style.setProperty(property, value);
       sky.lookTowards(x * 2 - 1, y * 2 - 1);
     }, { passive: true });
@@ -333,7 +368,12 @@ function simulate(box: HTMLElement): Simulated {
       sky.lookTowards(0, 0);
     });
   }
-  return { sky, seen: 0, wake, sway: () => show(0.85 + Math.random() * 0.3) };
+  const sway = () => {
+    const gust = 0.85 + Math.random() * 0.3;
+    /* Whatever somebody has set stays as it is. */
+    if (!touched) show({ ...start, rain: start.rain * gust, wind: start.wind * gust }, 900);
+  };
+  return { sky, seen: 0, wake, sway };
 }
 const near = new IntersectionObserver((entries) => {
   for (const { target, isIntersecting } of entries) {

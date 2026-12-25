@@ -53,32 +53,36 @@ function bars() {
   }).join("");
 }
 
-/** Windows with made-up weather: every kind of sky, each in its own theme. home.ts brings them to life. */
+/** Windows with made-up weather, each in its own theme and with one thing to change. home.ts brings them to life. */
 function windows() {
   const all = [
-    /* theme, sky, place, time, temperature, label, humidity, wind in m/s, from, rain in mm/min, mm today, alert */
-    ["monsoon", "heavy_rain", "Kochi", "4 PM", 23.1, "Heavy rain", 96, 6.5, 215, 0.62, 41.8, ["Heavy rain", "0.62 mm/min"]],
-    ["marigold", "clear_day", "Nagpur", "2 PM", 41.7, "Clear", 22, 3, 300, 0, 0, ["Extreme heat", "41.7 °C"]],
-    ["indigo", "clear_night", "Jaipur", "11 PM", 19.2, "Clear night", 61, 1.2, 20, 0, 0],
-    ["lotus", "windy", "Chennai", "5 PM", 25.8, "Windy", 55, 12.4, 285, 0, 0, ["High wind", "45 km/h"]],
-    ["white", "rain", "Kolkata", "9 AM", 24.6, "Rain", 84, 3.8, 200, 0.12, 6.4],
-    ["black", "humid_haze", "Delhi", "7 AM", 14.8, "Humid haze", 91, 0.6, 90, 0, 0],
+    /* theme, place, hour, temperature, label, humidity, wind in m/s, from, rain in mm/min, mm today, alert, what the slider changes, its name and range */
+    ["monsoon", "Kochi", 16, 23.1, "Heavy rain", 96, 6.5, 215, 0.62, 41.8, ["Heavy rain", "0.62", "mm/min"], "rain", "Rain", 0, 1, 0.01],
+    ["marigold", "Nagpur", 14, 41.7, "Clear", 22, 3, 300, 0, 0, ["Extreme heat", "41.7", "°C"], "temperature", "Heat", 2, 48, 0.1],
+    ["indigo", "Jaipur", 23, 19.2, "Clear night", 61, 1.2, 20, 0, 0, null, "hour", "Time", 0, 23.75, 0.25],
+    ["lotus", "Chennai", 17, 25.8, "Windy", 55, 12.4, 285, 0, 0, ["High wind", "45", "km/h"], "wind", "Wind", 0, 20, 0.1],
+    ["white", "Kolkata", 9, 24.6, "Rain", 84, 3.8, 200, 0.12, 6.4, ["Rain starting", "0.12", "mm/min"], "rain", "Rain", 0, 1, 0.01],
+    ["black", "Delhi", 7, 14.8, "Humid haze", 91, 0.6, 90, 0, 0, null, "humidity", "Humidity", 20, 100, 1],
   ];
-  return all.map(([theme, sky, place, time, temperature, label, humidity, wind, from, rain, today, alert], i) => `<li class="window sim ready" data-theme="${theme}" data-sky="${sky}" data-rain="${rain}" data-wind="${wind}" data-from="${from}" style="--n:${i % 3}" role="img" aria-label="${place}, ${label.toLowerCase()}, ${temperature} degrees">
+  return all.map(([theme, place, hour, temperature, label, humidity, wind, from, rain, today, alert, changes, name, min, max, step], i) => {
+    const now = { hour, temperature, humidity, wind, from, rain, today };
+    return `<li class="window sim ready" data-theme="${theme}" data-changes="${changes}" data-now='${JSON.stringify(now)}' style="--n:${i % 3}">
         <canvas></canvas>
-        <div class="bar"><span>${place}</span><small>${time}</small></div>
+        <div class="bar"><span>${place}</span><small class="time">${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}</small></div>
         <div class="now">
-          <div class="icon"></div>
+          <div class="icon" aria-hidden="true"></div>
           <p class="temperature"><span>${temperature.toFixed(1)}</span><i>°</i></p>
           <p class="label">${label}</p>
         </div>
-        ${alert ? `<p class="alert"><b>${alert[0]}</b><small><span>${alert[1].split(" ")[0]}</span> ${alert[1].split(" ")[1]}</small></p>` : ""}
+        <p class="alert${alert ? " on" : ""}"><b>${alert?.[0] ?? ""}</b><small><span>${alert?.[1] ?? ""}</span> <i>${alert?.[2] ?? ""}</i></small></p>
         <dl class="metrics">
-          <div><dt>Humidity</dt><dd>${humidity}<small>%</small></dd></div>
+          <div><dt>Humidity</dt><dd><span class="humidity">${humidity}</span><small>%</small></dd></div>
           <div><dt>Wind</dt><dd><span class="wind">${(wind * 3.6).toFixed(0)}</span><small>km/h</small></dd></div>
           <div><dt>Rain</dt><dd><span class="rain">${rain.toFixed(2)}</span><small>mm/min</small></dd><dd class="sub">${today.toFixed(1)} mm today</dd></div>
         </dl>
-      </li>`).join("\n      ");
+        <label class="dial"><span>${name}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${now[changes]}" aria-label="${name} in ${place}" style="--fill:${((now[changes] - min) / (max - min)).toFixed(3)}"></label>
+      </li>`;
+  }).join("\n      ");
 }
 
 function swatches() {
