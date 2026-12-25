@@ -117,8 +117,12 @@ if (areas) {
     $("undo").disabled = !history.length;
     $("clear").disabled = !cells.some(Boolean);
     say(trouble);
-    try { localStorage.setItem("sky", `${sky} ${cells.join("")}`); } catch { /* Private windows may refuse. */ }
     if (stars.length === 20 && !bad.size) finish(stars);
+    save();
+  }
+
+  function save() {
+    try { localStorage.setItem("sky", `${sky} ${cells.join("")} ${taken}`); } catch { /* Private windows may refuse. */ }
   }
 
   function say(bold, plain = "", action) {
@@ -251,7 +255,7 @@ if (areas) {
   }
 
   function finish(stars) {
-    solved = true, taken = seconds();
+    solved = true, taken ||= seconds();
     constellation(stars).forEach(([a, b], i) => {
       const line = svg("path", { class: "link", pathLength: 1, d: `M${column(a) + 0.5} ${row(a) + 0.5}L${column(b) + 0.5} ${row(b) + 0.5}` });
       line.style.setProperty("--i", i);
@@ -303,8 +307,8 @@ if (areas) {
 
   build();
   try {
-    const [saved, state] = (localStorage.getItem("sky") ?? "").split(" ");
-    if (saved === sky && /^[012]{100}$/.test(state)) cells.set([...state].map(Number));
+    const [saved, state, time] = (localStorage.getItem("sky") ?? "").split(" ");
+    if (saved === sky && /^[012]{100}$/.test(state)) cells.set([...state].map(Number)), taken = Number(time) || 0;
   } catch { /* Nothing saved. */ }
   render();
   show_time();

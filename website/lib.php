@@ -20,11 +20,14 @@ function config(string $name)
 {
     static $config;
     if ($config === null) {
+        /* Some editors put invisible characters in front, which mustn't reach the visitor. */
+        ob_start();
         try {
             $config = is_file(__DIR__ . '/config.php') ? (array) require __DIR__ . '/config.php' : [];
         } catch (ParseError $error) {
             $config = ['mistake' => $error->getLine()];
         }
+        ob_end_clean();
     }
     return $config[$name] ?? null;
 }

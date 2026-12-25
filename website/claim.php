@@ -22,7 +22,7 @@ if (!$sky) {
     answer('lost');
 }
 $stars = sent($_POST, 'stars');
-$stars = preg_match('/^\d{1,2}(,\d{1,2}){19}$/', $stars) ? array_map('intval', explode(',', $stars)) : [];
+$stars = preg_match('/^\d{1,2}(,\d{1,2}){19}$/D', $stars) ? array_map('intval', explode(',', $stars)) : [];
 if (!solves(areas_of($sky), $stars)) {
     answer('wrong');
 }
