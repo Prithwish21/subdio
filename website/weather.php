@@ -6,12 +6,15 @@ declare(strict_types=1);
 require __DIR__ . '/puzzle/lib.php';
 
 const FRESH = 15 * 60;
+/* The six cities further down the first page (in build.mjs) take turns less often. */
+const CITIES = ['ZWL004692', 'ZWL005190', 'ZWL003387', 'ZWL002918', 'ZWL009194', 'ZWL009096', 'ZWL004800', 'ZWL004079', 'ZWL008208', 'ZWL003467', 'ZWL004924'];
+const CITIES_FRESH = 30 * 60;
 const RETRY = 5 * 60;
 /* After a refusal or a used-up quota nobody asks again for this long. */
 const PAUSE = 30 * 60;
 const DAY = 86400;
 /* Requests a day, of the 1,000 a key has. The place shown first may use a few more. */
-const LIMIT = 400;
+const LIMIT = 600;
 const FIRST = 'ZWL006995';
 const FIRST_EXTRA = 100;
 
@@ -119,7 +122,7 @@ if ($key === '' || preg_match('/\s/', $key)) {
 [$handle, $saved] = open_file("live-$id");
 $saved += ['tried' => 0, 'problem' => null, 'at' => 0, 'reading' => null, 'history' => []];
 $now = time();
-if ($now - $saved['tried'] >= ($saved['problem'] ? RETRY : FRESH)) {
+if ($now - $saved['tried'] >= ($saved['problem'] ? RETRY : (in_array($id, CITIES, true) ? CITIES_FRESH : FRESH))) {
     if (allowed($id)) {
         $result = ask($id, $key);
         $saved['tried'] = $now;

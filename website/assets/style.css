@@ -231,7 +231,11 @@ nav a[aria-current] { color: var(--text); }
 .dial input:active::-webkit-slider-thumb { scale: 1.25; }
 .dial input:active::-moz-range-thumb { scale: 1.25; }
 .dial input:focus-visible { outline: 1px solid var(--text); outline-offset: -6px; border-radius: 8px; }
-.sim .bar small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.sim .bar small { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.sim .state { font-weight: 400; }
+.sim.live .state { color: var(--text); font-weight: 500; }
+.window.sim .undo { min-width: 34px; margin: 0 -10px 0 -2px; }
+.sim .undo svg { width: 15px; color: var(--text); }
 .sim .temperature span { font-size: 84px; }
 .sim .temperature i { margin-top: 10px; font-size: 32px; }
 .sim .metrics > div { padding-left: 12px; }

@@ -48,7 +48,7 @@ that file. Never put a key on GitHub.
 ## The live weather
 
 - `weather.php` uses the first key in `config.php`. To use another one, add `'weather' => 'YOUR KEY'`.
-- It answers only for stations in the list, and asks for each at most once in 15 minutes.
+- It answers only for stations in the list, and asks for each at most once in 15 minutes, or 30 for the six cities further down the first page.
 - It makes at most 500 requests a day: 400 for all places, 100 more for the one shown first. After
   a refusal it waits for half an hour.
 - `puzzle/data/` keeps the readings of the last day for each station. Nothing about visitors is saved.

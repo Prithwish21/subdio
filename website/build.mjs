@@ -53,22 +53,23 @@ function bars() {
   }).join("");
 }
 
-/** Windows with made-up weather, each in its own theme and with one thing to change. home.ts brings them to life. */
+/** One window for each of six cities, in its own theme and with one thing to change. They start with this
+    made-up weather, until home.ts has the live one. weather.php has the same stations in CITIES. */
 function windows() {
   const all = [
-    /* theme, place, hour, temperature, label, humidity, wind in m/s, from, rain in mm/min, mm today, alert, what the slider changes, its name and range */
-    ["monsoon", "Kochi", 16, 23.1, "Heavy rain", 96, 6.5, 215, 0.62, 41.8, ["Heavy rain", "0.62", "mm/min"], "rain", "Rain", 0, 1, 0.01],
-    ["marigold", "Nagpur", 14, 41.7, "Clear", 22, 3, 300, 0, 0, ["Extreme heat", "41.7", "°C"], "temperature", "Heat", 2, 48, 0.1],
-    ["indigo", "Jaipur", 23, 19.2, "Clear night", 61, 1.2, 20, 0, 0, null, "hour", "Time", 0, 23.75, 0.25],
-    ["lotus", "Chennai", 17, 25.8, "Windy", 55, 12.4, 285, 0, 0, ["High wind", "45", "km/h"], "wind", "Wind", 0, 20, 0.1],
-    ["white", "Kolkata", 9, 24.6, "Rain", 84, 3.8, 200, 0.12, 6.4, ["Rain starting", "0.12", "mm/min"], "rain", "Rain", 0, 1, 0.01],
-    ["black", "Delhi", 7, 14.8, "Humid haze", 91, 0.6, 90, 0, 0, null, "humidity", "Humidity", 20, 100, 1],
+    /* theme, place, station and a spare one, hour, temperature, label, humidity, wind in m/s, from, rain in mm/min, mm today, alert, what the slider changes, its name and range */
+    ["monsoon", "Mumbai", "ZWL006995 ZWL004692", 16, 23.1, "Heavy rain", 96, 6.5, 215, 0.62, 41.8, ["Heavy rain", "0.62", "mm/min"], "rain", "Rain", 0, 1, 0.01],
+    ["marigold", "Hyderabad", "ZWL004079 ZWL008208", 14, 41.7, "Clear", 22, 3, 300, 0, 0, ["Extreme heat", "41.7", "°C"], "temperature", "Heat", 2, 48, 0.1],
+    ["indigo", "Bengaluru", "ZWL003467 ZWL004924", 23, 19.2, "Clear night", 61, 1.2, 20, 0, 0, null, "hour", "Time", 0, 23.75, 0.25],
+    ["lotus", "Chennai", "ZWL005190 ZWL003387", 17, 25.8, "Windy", 55, 12.4, 285, 0, 0, ["High wind", "45", "km/h"], "wind", "Wind", 0, 20, 0.1],
+    ["white", "Kolkata", "ZWL002918 ZWL009194", 9, 24.6, "Rain", 84, 3.8, 200, 0.12, 6.4, ["Rain starting", "0.12", "mm/min"], "rain", "Rain", 0, 1, 0.01],
+    ["black", "Delhi", "ZWL009096 ZWL004800", 7, 14.8, "Humid haze", 91, 0.6, 90, 0, 0, null, "humidity", "Humidity", 20, 100, 1],
   ];
-  return all.map(([theme, place, hour, temperature, label, humidity, wind, from, rain, today, alert, changes, name, min, max, step], i) => {
+  return all.map(([theme, place, station, hour, temperature, label, humidity, wind, from, rain, today, alert, changes, name, min, max, step], i) => {
     const now = { hour, temperature, humidity, wind, from, rain, today };
-    return `<li class="window sim ready" data-theme="${theme}" data-changes="${changes}" data-now='${JSON.stringify(now)}' style="--n:${i % 3}">
+    return `<li class="window sim ready" data-theme="${theme}" data-station="${station}" data-changes="${changes}" data-now='${JSON.stringify(now)}' style="--n:${i % 3}">
         <canvas></canvas>
-        <div class="bar"><span>${place}</span><small class="time">${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}</small></div>
+        <div class="bar"><span>${place}</span><small><b class="state">Simulated</b> <span class="time">${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}</span><button class="undo" title="Back" aria-label="Back to how ${place} was" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button></small></div>
         <div class="now">
           <div class="icon" aria-hidden="true"></div>
           <p class="temperature"><span>${temperature.toFixed(1)}</span><i>°</i></p>
@@ -78,7 +79,7 @@ function windows() {
         <dl class="metrics">
           <div><dt>Humidity</dt><dd><span class="humidity">${humidity}</span><small>%</small></dd></div>
           <div><dt>Wind</dt><dd><span class="wind">${(wind * 3.6).toFixed(0)}</span><small>km/h</small></dd></div>
-          <div><dt>Rain</dt><dd><span class="rain">${rain.toFixed(2)}</span><small>mm/min</small></dd><dd class="sub">${today.toFixed(1)} mm today</dd></div>
+          <div><dt>Rain</dt><dd><span class="rain">${rain.toFixed(2)}</span><small>mm/min</small></dd><dd class="sub"><span class="today">${today.toFixed(1)}</span> mm today</dd></div>
         </dl>
         <label class="dial"><span>${name}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${now[changes]}" aria-label="${name} in ${place}" style="--fill:${((now[changes] - min) / (max - min)).toFixed(3)}"></label>
       </li>`;

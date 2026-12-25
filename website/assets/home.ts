@@ -18,7 +18,8 @@ interface Answer {
   spot: [latitude: number, longitude: number];
 }
 
-const sample = (temperature: number, humidity: number, wind_speed: number, wind_direction: number, rain_intensity = 0, rain_accumulation = 0): Measured =>
+type Value = number | null;
+const sample = (temperature: Value, humidity: Value, wind_speed: Value, wind_direction: Value, rain_intensity: Value = 0, rain_accumulation: Value = 0): Measured =>
   ({ temperature, humidity, wind_speed, wind_direction, rain_intensity, rain_accumulation });
 const SAMPLES: Record<string, [Condition, Measured]> = {
   black: ["clear_day", sample(27.4, 48, 2.1, 140)],
@@ -274,13 +275,14 @@ setInterval(() => {
   if (live && live.now - live.at + (performance.now() - received) / 1000 > 16 * 60 && !frame.classList.contains("asleep")) void ask();
   else tell();
 }, 60_000);
-/* ---- The simulated windows ---- */
+/* ---- The six cities ---- */
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 /** Lets a number run to its new value. */
-function count(where: Element, to: number, digits: number, from = Number(where.textContent), ms = 900): void {
+function count(where: Element, to: Value, digits: number, from = Number(where.textContent), ms = 900): void {
   const begin = performance.now(), mine = String(begin);
   (where as HTMLElement).dataset.run = mine;
+  if (to === null) return void (where.textContent = "—");
   if (calm.matches || !ms || from === to || Number.isNaN(from)) return void (where.textContent = to.toFixed(digits));
   const step = (now: number) => {
     if ((where as HTMLElement).dataset.run !== mine) return;
@@ -295,10 +297,12 @@ const deck = document.querySelector<HTMLElement>(".deck")!, dots = document.quer
 interface Simulated { sky: Sky; seen: number; sway(): void; wake(): void }
 const simulated = new Map<Element, Simulated>();
 
-type Made = Record<"hour" | "temperature" | "humidity" | "wind" | "from" | "rain" | "today", number>;
+type Made = Record<"temperature" | "humidity" | "wind" | "from" | "rain" | "today", Value> & { hour: number };
 /** Made only once somebody comes near, so that the page itself opens as fast as before. */
 function simulate(box: HTMLElement): Simulated {
-  const start: Made = JSON.parse(box.dataset.now!), changes = box.dataset.changes as keyof Made, part = (name: string) => box.querySelector<HTMLElement>(name)!;
+  /* What it goes back to: the live weather, or made-up weather where there is none. */
+  let start: Made = JSON.parse(box.dataset.now!), live = false;
+  const usual = JSON.parse(box.dataset.now!), changes = box.dataset.changes as keyof Made, part = (name: string) => box.querySelector<HTMLElement>(name)!;
   const sky = new Sky(box.querySelector("canvas")!, () => {}), dial = box.querySelector("input")!, icon = part(".icon"), alert = part(".alert");
   const midnight = Math.floor(Date.now() / 86_400_000) * 86_400 - 19_800;
   let made = start, before = "", touched = false;
@@ -308,7 +312,7 @@ function simulate(box: HTMLElement): Simulated {
     made = next;
     const { hour, temperature, humidity, wind, from, rain, today } = made, at = midnight + hour * 3600, reading = sample(temperature, humidity, wind, from, rain, today);
     const condition = conditionOf(reading, at), warning = alertOf(reading);
-    sky.show(condition, rain, wind, from);
+    sky.show(condition, rain ?? 0, wind ?? 0, from ?? 0);
     if (condition !== before) {
       icon.innerHTML = iconFor(condition, at);
       part(".label").textContent = LABELS[condition];
@@ -316,8 +320,9 @@ function simulate(box: HTMLElement): Simulated {
       before = condition;
     }
     count(part(".rain"), rain, 2, undefined, ms);
-    count(part(".wind"), wind * 3.6, 0, undefined, ms);
+    count(part(".wind"), wind === null ? null : wind * 3.6, 0, undefined, ms);
     count(part(".humidity"), humidity, 0, undefined, ms);
+    count(part(".today"), today, 1, undefined, ms);
     alert.classList.toggle("on", Boolean(warning));
     alert.ariaHidden = String(!warning);
     if (warning) {
@@ -326,31 +331,61 @@ function simulate(box: HTMLElement): Simulated {
       part(".alert i").textContent = unit;
       count(part(".alert span"), Number(value), value.split(".")[1]?.length ?? 0, undefined, ms);
     }
-    const minutes = Math.round((hour % 1) * 60), clock = `${Math.floor(hour) % 12 || 12}${minutes ? `:${minutes}` : ""} ${hour < 12 ? "AM" : "PM"}`;
+    const minutes = Math.floor((hour % 1) * 60 + 0.01), clock = `${Math.floor(hour) % 12 || 12}${minutes ? `:${String(minutes).padStart(2, "0")}` : ""} ${hour < 12 ? "AM" : "PM"}`;
     part(".time").textContent = clock;
-    dial.ariaValueText = changes === "hour" ? clock : changes === "rain" ? `${rain.toFixed(2)} mm a minute` : changes === "wind" ? `${(wind * 3.6).toFixed(0)} km/h` : changes === "humidity" ? `${humidity} percent` : `${temperature.toFixed(1)} degrees`;
+    part(".state").textContent = live && !touched ? "Live" : "Simulated";
+    box.classList.toggle("live", live && !touched);
+    part(".undo").hidden = !touched;
+    const value = Number(made[changes] ?? usual[changes]), min = Number(dial.min);
+    if (Number(dial.value) !== value) dial.value = String(value);
+    dial.style.setProperty("--fill", Math.min(1, Math.max(0, (value - min) / (Number(dial.max) - min))).toFixed(3));
+    dial.ariaValueText = changes === "hour" ? clock : changes === "rain" ? `${value.toFixed(2)} mm a minute` : changes === "wind" ? `${(value * 3.6).toFixed(0)} km/h` : changes === "humidity" ? `${value} percent` : `${value.toFixed(1)} degrees`;
   };
   sky.setMotion("normal");
   sky.setPace("off");
   sky.setInk(getComputedStyle(box).getPropertyValue("--ink").trim());
   const warm = part(".temperature span");
-  dial.value = String(start[changes]);
   show(start, 0);
   const wake = () => {
     if (box.classList.contains("awake")) return;
-    count(warm, made.temperature, 1, made.temperature - 9, 1400);
+    count(warm, made.temperature, 1, (made.temperature ?? 9) - 9, 1400);
     box.classList.add("awake");
     setTimeout(() => box.classList.add("settled"), 1600);
   };
   dial.addEventListener("input", () => {
     touched = true;
     box.classList.add("settled");
-    const value = Number(dial.value);
-    dial.style.setProperty("--fill", ((value - Number(dial.min)) / (Number(dial.max) - Number(dial.min))).toFixed(3));
-    show({ ...made, [changes]: value }, 0);
+    show({ ...made, [changes]: Number(dial.value) }, 0);
     count(warm, made.temperature, 1, undefined, 0);
   });
-  box.addEventListener("click", ({ target }) => (target as Element).closest(".dial") || sky.stir());
+  const back = (ms = 900) => {
+    touched = false;
+    show(start, ms);
+    count(warm, start.temperature, 1, undefined, ms);
+  };
+  part(".undo").addEventListener("click", () => (back(), dial.focus({ preventScroll: true })));
+  const refresh = async () => {
+    try {
+      if (location.protocol === "file:") return;
+      /* Thermometers fail now and then. Then the city's other station is asked. */
+      let answer!: Answer, now: Measured | null = null;
+      for (const id of box.dataset.station!.split(" ")) {
+        answer = await (await fetch(`${frame.dataset.weather}?id=${id}`, { signal: AbortSignal.timeout(15_000) })).json();
+        now = answer.reading;
+        if (now && now.temperature !== null) break;
+      }
+      if (!now || now.temperature === null) return;
+      start = {
+        hour: ((answer.at + 19_800) % 86_400) / 3600, temperature: now.temperature, humidity: now.humidity, wind: now.wind_speed,
+        from: now.wind_direction, rain: now.rain_intensity, today: now.rain_accumulation,
+      };
+      live = true;
+      if (!touched) back();
+    } catch { /* Then it stays simulated, and says so. */ }
+  };
+  void refresh();
+  setInterval(() => { if (!document.hidden && !box.classList.contains("held")) void refresh(); }, 31 * 60_000);
+  box.addEventListener("click", ({ target }) => (target as Element).closest(".dial, button") || sky.stir());
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
     box.addEventListener("pointerenter", () => (box.classList.add("held"), sky.stir()));
     box.addEventListener("pointermove", ({ clientX, clientY, target }) => {
@@ -370,8 +405,8 @@ function simulate(box: HTMLElement): Simulated {
   }
   const sway = () => {
     const gust = 0.85 + Math.random() * 0.3;
-    /* Whatever somebody has set stays as it is. */
-    if (!touched) show({ ...start, rain: start.rain * gust, wind: start.wind * gust }, 900);
+    /* A real reading, or whatever somebody has set, stays as it is. */
+    if (!touched && !live) show({ ...start, rain: (start.rain ?? 0) * gust, wind: (start.wind ?? 0) * gust }, 900);
   };
   return { sky, seen: 0, wake, sway };
 }
