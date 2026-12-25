@@ -72,7 +72,7 @@ function asset(string $name): string
       <h1 id="title"><?= text($title) ?></h1>
       <div id="note" class="note"<?= $mine === null ? '' : ' hidden' ?>>
 <?php if (!$ready): ?>
-        <p>If this is your website: make the folder <b>data</b> writable, then load this page again.</p>
+        <p>If this is your website: check that the folder <b>data</b> was uploaded too and that it is writable. Then load this page again.</p>
 <?php elseif ($mistake): ?>
         <p>If this is your website: look at line <?= $mistake ?> of <b>config.php</b> and the one above it. Often a quote or a comma is missing.</p>
 <?php elseif (!$open): ?>
