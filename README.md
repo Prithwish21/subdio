@@ -22,9 +22,32 @@ It is an independent app and is not made or endorsed by Weather Union or Zomato.
 
 ## Install
 
-Download the setup file from the Releases page and run it. It installs for your user only and needs no administrator rights.
+Download a setup file from the Releases page and run it. It installs for your user only and needs no administrator rights.
 
-The installer isn't code-signed, so Windows SmartScreen may warn you. Choose **More info**, then **Run anyway**, if you trust this source.
+| Setup file | For |
+| --- | --- |
+| `Subdio_…_x64-setup.exe` | Windows 10 and 11 |
+| `Subdio_Lite_…_setup.exe` | Old and slow PCs, see below |
+
+The installers aren't code-signed, so Windows SmartScreen may warn you. Choose **More info**, then **Run anyway**, if you trust this source.
+
+## Subdio Lite, for old and slow PCs
+
+A separate program with the same look, written in plain C. It is one 200 KB file that needs nothing else on the PC, and the two can be installed side by side.
+
+| | Subdio | Subdio Lite |
+| --- | --- | --- |
+| Memory with the window open | about 134 MB | about 1.3 MB |
+| Memory in the tray | about 75 MB | about 0.4 MB |
+| Setup file | 1.6 MB | 0.14 MB |
+| Processor | 64-bit | any since the Pentium |
+| Windows | 10 and 11 | made for 2000, XP, Vista, 7, 8, 10 and 11 |
+
+Memory is what the program needs for itself, measured on Windows 11. That is also the only version Lite has run on so far.
+
+Lite has the live readings, the place search, the last 24 hours, the weather details, the alerts and all six themes. It leaves out the moving sky and the map. With alerts on it waits in the tray and checks twice an hour. With alerts off, closing the window ends it. If the full Subdio is on the same PC, Lite offers to use its name, key and place.
+
+It brings its own encryption, [BearSSL](https://bearssl.org/), because old versions of Windows can't open today's secure connections. Its data is in `%APPDATA%\app.subdio.lite`.
 
 ## First start
 
@@ -91,9 +114,15 @@ npx tauri build
 
 Run the tests with `npm test`, and with `cargo test` in `src-tauri`.
 
+Subdio Lite only needs MinGW. In the `lite` folder, `mingw32-make -j` builds it, `mingw32-make test` runs its checks, and `mingw32-make setup` makes the setup file if [NSIS](https://nsis.sourceforge.io/) is installed.
+
+## The puzzle website
+
+`website` is a small PHP site where the first person to solve a hard puzzle gets a weather key. [Its own guide](website/README.md) explains how to put it online, and what to know before giving a key away.
+
 ## Credits
 
-Weather readings: [Weather Union](https://www.weatherunion.com/). Cloud cover: [Open-Meteo](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data and place search: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), searched with [Photon](https://github.com/komoot/photon). The station list comes from [weather-union-rs](https://github.com/croyla/weather-union-rs) by Aayush Rai, used under the MIT License, whose text is in [docs/weather-union-rs-license.txt](docs/weather-union-rs-license.txt). Names were tidied, and most station types were checked again in December 2026.
+Weather readings: [Weather Union](https://www.weatherunion.com/). Cloud cover: [Open-Meteo](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map data and place search: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), searched with [Photon](https://github.com/komoot/photon). The station list comes from [weather-union-rs](https://github.com/croyla/weather-union-rs) by Aayush Rai, used under the MIT License, whose text is in [docs/weather-union-rs-license.txt](docs/weather-union-rs-license.txt). Subdio Lite contains BearSSL by Thomas Pornin, also under the [MIT License](lite/bearssl/LICENSE.txt). Names were tidied, and most station types were checked again in December 2026.
 
 ## Layout
 
@@ -113,3 +142,5 @@ Weather readings: [Weather Union](https://www.weatherunion.com/). Cloud cover: [
 | `src/details.ts` | Feels like, dew point, sun and moon |
 | `src/map.ts` | The map |
 | `src/icons.ts` | Icons, including the moon in its current phase |
+| `lite/` | Subdio Lite: window in `app.c`, pages in `pages.c`, drawing in `paint.c`, connections in `net.c`, everything that can be tested in `logic.c` |
+| `website/` | The puzzle website |

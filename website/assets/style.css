@@ -1,0 +1,149 @@
+/* The look of Subdio: one paper, one ink, fine lines and one large thin number. */
+
+:root {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --line: rgba(var(--ink), 0.12);
+  color-scheme: dark;
+}
+:root, [data-theme="black"] { --bg: #000; --text: #fff; --muted: #8c8c8c; --ink: 255, 255, 255; }
+[data-theme="white"] { --bg: #fff; --text: #000; --muted: #666; --ink: 0, 0, 0; }
+[data-theme="monsoon"] { --bg: #12303a; --text: #e4f3f2; --muted: #95b8ba; --ink: 228, 243, 242; }
+[data-theme="indigo"] { --bg: #20205a; --text: #ecebff; --muted: #aeade0; --ink: 236, 235, 255; }
+[data-theme="marigold"] { --bg: #f6b11f; --text: #241500; --muted: #5c3d00; --ink: 36, 21, 0; }
+[data-theme="lotus"] { --bg: #f6ccd6; --text: #43091f; --muted: #7d3b56; --ink: 67, 9, 31; }
+:root:is([data-theme="white"], [data-theme="marigold"], [data-theme="lotus"]) { color-scheme: light; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) { --bg: #fff; --text: #000; --muted: #666; --ink: 0, 0, 0; color-scheme: light; }
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+body {
+  min-height: 100vh; min-height: 100dvh; max-width: 1072px; margin: 0 auto; padding: 0 32px;
+  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text);
+  font: 400 14px/1.5 "SF Pro Display", "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 420ms; animation-timing-function: var(--ease); }
+
+svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.solid { fill: currentColor; stroke: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+a { color: var(--text); text-decoration-color: rgba(var(--ink), 0.4); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 1px solid var(--text); outline-offset: 2px; }
+
+/* Top */
+header { display: flex; align-items: center; justify-content: space-between; height: 64px; margin-right: -8px; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--muted); }
+.dot.live { background: var(--text); border-color: var(--text); animation: breathe 3s ease-in-out infinite; }
+.icon-button { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; color: var(--muted); transition: color 200ms var(--ease), background-color 200ms var(--ease); }
+.icon-button:hover { color: var(--text); background: rgba(var(--ink), 0.08); }
+.icon-button svg { width: 18px; transition: transform 300ms var(--ease); }
+.icon-button:active svg { transform: rotate(180deg); }
+
+/* What it is about, next to the puzzle */
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 72px; align-items: center; padding: 8px 0 24px; }
+.story { max-width: 400px; }
+.greeting, .note, .hint, footer { color: var(--muted); }
+.reading { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 0 -6px; line-height: 1.1; }
+#count { font-size: 112px; font-weight: 200; letter-spacing: -0.045em; }
+.unit { font-size: 17px; color: var(--muted); }
+h1 { margin: 6px 0 10px; font-size: 22px; line-height: 1.3; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+.note p + p { margin-top: 6px; }
+.note b { font-weight: 500; color: var(--text); }
+
+.alert {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 9px 18px;
+  border-radius: 99px; background: var(--text); color: var(--bg); animation: arrive 500ms var(--ease);
+}
+.alert b { font-weight: 600; }
+.alert button { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.alert :focus-visible { outline-color: var(--bg); }
+.prize .alert { margin-bottom: 14px; }
+.prize code { min-width: 0; overflow-wrap: anywhere; font: 500 13px/1.4 Consolas, "SF Mono", Menlo, monospace; }
+
+.metrics { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 24px; border: solid var(--line); border-width: 1px 0; }
+.metrics > div { padding: 11px 0 10px 16px; border-left: 1px solid var(--line); }
+.metrics > div:first-child { padding-left: 0; border-left: 0; }
+dt { color: var(--muted); font-size: 13px; }
+dd { display: flex; align-items: baseline; gap: 5px; font-size: 24px; font-weight: 300; line-height: 1.35; white-space: nowrap; }
+dd small { font-size: 12px; font-weight: 400; color: var(--muted); }
+
+/* The puzzle. Its width is a multiple of ten, so that every line is sharp. */
+.play { --side: min(100vw - 32px, 100dvh - 190px, 560px); width: max(300px, var(--side)); }
+@supports (width: round(down, 1px, 1px)) { .play { width: max(300px, round(down, var(--side), 10px)); } }
+#board { position: relative; aspect-ratio: 1; user-select: none; -webkit-user-select: none; }
+#board svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.row { display: grid; grid-template-columns: repeat(10, 1fr); height: 10%; }
+.cell { position: relative; display: block; touch-action: manipulation; background: rgba(var(--ink), var(--shade)); transition: background-color 200ms var(--ease); }
+@media (hover: hover) { .cell:hover { background: rgba(var(--ink), calc(var(--shade) + 0.09)); } }
+.cell:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; z-index: 1; }
+/* A star, and the small cross of a cell that is ruled out. */
+.cell::before, .cell::after { content: ""; position: absolute; inset: 0; margin: auto; transition: transform 260ms var(--ease), opacity 160ms; }
+.cell::before { width: 42%; height: 42%; border-radius: 50%; background: var(--text); transform: scale(0); }
+.cell::after {
+  width: 24%; height: 24%; opacity: 0; transform: scale(0.4);
+  background: linear-gradient(45deg, transparent calc(50% - 0.7px), var(--muted) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.7px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.7px), var(--muted) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.7px));
+}
+.cell.star::before { transform: none; }
+.cell.out::after { opacity: 1; transform: none; }
+/* Stars that break a rule are hollow. */
+.cell.bad::before { background: none; box-shadow: inset 0 0 0 2px var(--text); }
+.thin, .thick { vector-effect: non-scaling-stroke; }
+.thin { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; transition: opacity 900ms var(--ease); }
+.thick { stroke: rgba(var(--ink), 0.8); stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; shape-rendering: crispEdges; transition: opacity 900ms var(--ease); }
+.link { stroke-width: 0.022; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+.tools { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 36px; margin: 10px -10px 0 0; }
+/* What is wrong shows in place of the hint, so that nothing moves. */
+.hint { flex: 1; font-size: 12px; line-height: 1.4; }
+.tools .alert { flex: 1; margin: 0 6px 0 0; padding: 6px 16px; font-size: 13px; }
+.tools .alert:not([hidden]) + .hint { display: none; }
+.tools .alert button { padding: 0; font-weight: 600; }
+.tools > :is(button, a) { flex: none; padding: 7px 10px; border-radius: 8px; font-weight: 500; text-decoration: none; transition: background-color 200ms var(--ease), opacity 200ms; }
+.tools > :is(button, a):hover { background: rgba(var(--ink), 0.08); }
+.tools > button:disabled { opacity: 0.35; pointer-events: none; }
+
+/* Solved: the lines step back and the stars join up. */
+.solved .cell { pointer-events: none; background: none; }
+.solved .cell::after { opacity: 0; }
+.solved .star::before { transform: scale(0.72); transition-duration: 900ms; }
+.solved .thin { opacity: 0; }
+.solved .thick { opacity: 0.12; }
+.solved .link { animation: draw 700ms var(--ease) calc(var(--i) * 90ms + 300ms) forwards; }
+.solved ~ .tools > :is(.hint, button) { visibility: hidden; }
+
+footer p { max-width: 640px; }
+footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 16px 0 24px; border-top: 1px solid var(--line); font-size: 13px; }
+.swatches { display: flex; flex: none; gap: 10px; }
+.swatch { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.45); transition: transform 300ms var(--ease); }
+.swatch::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--text); transition: transform 300ms var(--ease); }
+.swatch:hover { transform: scale(1.08); }
+.swatch[aria-checked="true"]::after { transform: scale(1.75); }
+
+@media (max-width: 880px) {
+  body { padding: 0 16px; }
+  header { height: 52px; }
+  main { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 20px; padding-top: 0; }
+  .story { width: 100%; max-width: 560px; }
+  .play { --side: min(100vw - 32px, 560px); }
+  #count { font-size: 84px; }
+  h1 { font-size: 20px; }
+  .metrics { margin-top: 16px; }
+  footer { flex-direction: column; align-items: flex-start; gap: 14px; }
+}
+
+@media (hover: none) { .mouse { display: none; } }
+
+@keyframes breathe { 50% { opacity: 0.45; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}

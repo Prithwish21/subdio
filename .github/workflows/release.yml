@@ -1,4 +1,4 @@
-# Pushing a tag such as v0.1.0 builds the installer and attaches it to a release.
+# Pushing a tag such as v0.1.0 builds both installers and attaches them to a release.
 name: Release
 
 on:
@@ -31,9 +31,18 @@ jobs:
         working-directory: src-tauri
       - name: Build the installer
         run: npx tauri build
+      - name: Test Subdio Lite
+        run: mingw32-make test
+        working-directory: lite
+      - name: Build the installer of Subdio Lite
+        run: |
+          # Tauri has just fetched NSIS for the other installer.
+          $nsis = Get-ChildItem "$env:LOCALAPPDATA/tauri" -Recurse -Filter makensis.exe | Select-Object -First 1
+          mingw32-make setup "NSIS=$($nsis.FullName)"
+        working-directory: lite
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe
-          gh release create $env:GITHUB_REF_NAME $setup --title "Subdio $env:GITHUB_REF_NAME" --generate-notes --verify-tag
+          $setups = (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe, lite/build/*_setup.exe).FullName
+          gh release create $env:GITHUB_REF_NAME $setups --title "Subdio $env:GITHUB_REF_NAME" --generate-notes --verify-tag

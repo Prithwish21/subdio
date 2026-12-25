@@ -3,3 +3,6 @@ dist
 src-tauri/target
 src-tauri/gen
 lite/build/
+# The weather key to give away, and who has won it
+website/config.php
+website/data/*.php
