@@ -53,6 +53,19 @@ p { text-wrap: pretty; }
 
 header { display: flex; align-items: center; gap: 0 28px; min-height: 76px; padding-top: env(safe-area-inset-top); }
 .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-right: auto; font-weight: 500; text-decoration: none; }
+/* The logo in the colours of the theme. setup/icon.mjs has the same ones for the app. */
+:root, [data-theme="black"] { --sky: #161618; --far: #434347; --near: #717177; --sun: #c6c6cb; --ground: #2c2c2f; }
+[data-theme="white"] { --sky: #ececef; --far: #c6c6cc; --near: #85858d; --sun: #1c1c1f; --ground: #d8d8dd; }
+[data-theme="monsoon"] { --sky: #0b2029; --far: #2b5d6b; --near: #6ba3a8; --sun: #e4f3f2; --ground: #1d4a57; }
+[data-theme="indigo"] { --sky: #15154a; --far: #4a4ab2; --near: #918de2; --sun: #ecebff; --ground: #3838a0; }
+[data-theme="marigold"] { --sky: #e2990c; --far: #ffcd58; --near: #ffe9b0; --sun: #fffdf6; --ground: #6b4500; }
+[data-theme="lotus"] { --sky: #e59bb0; --far: #f7ccd7; --near: #fce6ec; --sun: #ffffff; --ground: #8a3c5a; }
+.logo { width: 26px; height: 26px; stroke: none; }
+.logo .sky { fill: var(--sky); }
+.logo .far { fill: var(--far); }
+.logo .near { fill: var(--near); }
+.logo .sun { fill: var(--sun); }
+.logo .ground { fill: var(--ground); }
 nav { display: flex; gap: 28px; }
 nav a { padding: 12px 0; color: var(--muted); font-size: 15px; text-decoration: none; transition: color 200ms var(--ease); }
 nav a[aria-current] { color: var(--text); }

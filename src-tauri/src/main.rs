@@ -152,6 +152,9 @@ fn open_link(link: Link) {
 fn set_theme(window: WebviewWindow, engine: State<'_, Engine>, theme: Theme) {
     engine.set_theme(theme);
     let _ = window.set_background_color(Some(background(theme)));
+    if let Some(tray) = window.app_handle().tray_by_id("tray") {
+        let _ = tray.set_icon(Some(tray_icon(theme)));
+    }
 }
 
 #[tauri::command]
@@ -329,13 +332,26 @@ fn background(theme: Theme) -> Color {
     Color(r, g, b, 255)
 }
 
-/// The icon by the clock, in the size Windows shows there, so that it stays sharp.
-fn tray_icon() -> Image<'static> {
-    match unsafe { GetSystemMetrics(SM_CXSMICON) } {
-        ..=17 => tauri::include_image!("icons/tray-16.png"),
-        ..=21 => tauri::include_image!("icons/tray-20.png"),
-        ..=26 => tauri::include_image!("icons/tray-24.png"),
-        _ => tauri::include_image!("icons/32x32.png"),
+/// The icon by the clock in the colours of the theme, and in the size Windows
+/// shows there, so that it stays sharp.
+fn tray_icon(theme: Theme) -> Image<'static> {
+    macro_rules! sized {
+        ($small:literal, $medium:literal, $large:literal, $huge:literal) => {
+            match unsafe { GetSystemMetrics(SM_CXSMICON) } {
+                ..=17 => tauri::include_image!($small),
+                ..=21 => tauri::include_image!($medium),
+                ..=26 => tauri::include_image!($large),
+                _ => tauri::include_image!($huge),
+            }
+        };
+    }
+    match theme {
+        Theme::Black => sized!("icons/tray-16.png", "icons/tray-20.png", "icons/tray-24.png", "icons/32x32.png"),
+        Theme::White => sized!("icons/white-16.png", "icons/white-20.png", "icons/white-24.png", "icons/white-32.png"),
+        Theme::Monsoon => sized!("icons/monsoon-16.png", "icons/monsoon-20.png", "icons/monsoon-24.png", "icons/monsoon-32.png"),
+        Theme::Indigo => sized!("icons/indigo-16.png", "icons/indigo-20.png", "icons/indigo-24.png", "icons/indigo-32.png"),
+        Theme::Marigold => sized!("icons/marigold-16.png", "icons/marigold-20.png", "icons/marigold-24.png", "icons/marigold-32.png"),
+        Theme::Lotus => sized!("icons/lotus-16.png", "icons/lotus-20.png", "icons/lotus-24.png", "icons/lotus-32.png"),
     }
 }
 
@@ -344,7 +360,7 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &quit])?;
     TrayIconBuilder::with_id("tray")
-        .icon(tray_icon())
+        .icon(tray_icon(app.state::<Engine>().theme()))
         .tooltip("Subdio")
         .menu(&menu)
         .show_menu_on_left_click(false)

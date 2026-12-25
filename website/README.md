@@ -33,7 +33,7 @@ from the folder. Everything but the puzzle works that way.
 
 1. Open `htdocs/puzzle/config.php` in Notepad and paste the key you want to give away between the
    quotes, in place of `PASTE YOUR KEY HERE`. Without a key everything else works, and the puzzle
-   page says that the key isn't there yet.
+   page says that there is no key to win right now.
 2. Empty the `htdocs` folder of your website and upload everything inside this one, `.htaccess` too.
 3. Open your address, then the puzzle. It should say "Solve this sky and the key is yours". If
    something is missing, the page says what.

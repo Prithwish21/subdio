@@ -21,7 +21,19 @@ function paint() {
     swatch.setAttribute("aria-checked", on);
     swatch.tabIndex = on ? 0 : -1;
   }
+  paint_tab();
   dispatchEvent(new Event("theme"));
+}
+
+/* The icon in the browser's tab is a copy of the logo in the colours it has now. */
+function paint_tab() {
+  const logo = document.querySelector(".logo"), link = document.querySelector("link[rel=icon]");
+  if (!logo || !link) return;
+  const copy = logo.cloneNode(true);
+  copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const parts = copy.querySelectorAll("[class]");
+  logo.querySelectorAll("[class]").forEach((part, i) => parts[i].setAttribute("fill", getComputedStyle(part).fill));
+  link.href = `data:image/svg+xml,${encodeURIComponent(copy.outerHTML)}`;
 }
 
 function choose(theme) {

@@ -134,7 +134,8 @@ if (areas) {
     render();
   }
 
-  const turn = (c) => set(c, (cells[c] + 1) % 3);
+  /* Empty, star, ruled out, and empty again. */
+  const turn = (c) => set(c, (cells[c] + 2) % 3);
 
   board.addEventListener("pointerdown", (event) => {
     const c = buttons.indexOf(event.target.closest(".cell"));

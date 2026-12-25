@@ -12,12 +12,23 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-function draw(size, round = true) {
+/* The app shows the icon in the colours of its theme: sky, outer ring, inner ring, sun, ground.
+   Black is the icon itself. The website has the same colours in style.css. */
+const THEMES = {
+  white: ["#ececef", "#c6c6cc", "#85858d", "#1c1c1f", "#d8d8dd"],
+  monsoon: ["#0b2029", "#2b5d6b", "#6ba3a8", "#e4f3f2", "#1d4a57"],
+  indigo: ["#15154a", "#4a4ab2", "#918de2", "#ecebff", "#3838a0"],
+  marigold: ["#e2990c", "#ffcd58", "#ffe9b0", "#fffdf6", "#6b4500"],
+  lotus: ["#e59bb0", "#f7ccd7", "#fce6ec", "#ffffff", "#8a3c5a"],
+};
+
+function draw(size, round = true, theme) {
   const y = (Math.round(size * 0.71) * 256) / size;
-  const rings = size > 40
+  const own = THEMES[theme];
+  const rings = own ? [[138, own[1]], [98, own[2]], [54, own[3]]] : size > 40
     ? [[172, "#29292c"], [128, "#404044"], [86, "#66666b"], [46, "#b4b4ba"]]
     : [[138, "#434347"], [98, "#717177"], [54, "#c6c6cb"]];
-  const [top, low, ground] = size > 40 ? ["#0f0f10", "#19191b", "#222225"] : ["#161618", "#1c1c1e", "#2c2c2f"];
+  const [top, low, ground] = own ? [own[0], own[0], own[4]] : size > 40 ? ["#0f0f10", "#19191b", "#222225"] : ["#161618", "#1c1c1e", "#2c2c2f"];
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 256 256">
   <clipPath id="tile"><rect width="256" height="256" rx="${round ? 58 : 0}"/></clipPath>
   <clipPath id="sky"><path d="M0 0h256v${y}H0z"/></clipPath>
@@ -95,6 +106,10 @@ save("src-tauri/icons/128x128.png", all[128].png);
 save("src-tauri/icons/128x128@2x.png", all[256].png);
 save("src-tauri/icons/icon.png", all[512].png);
 for (const s of [16, 20, 24]) save(`src-tauri/icons/tray-${s}.png`, all[s].png);
+for (const theme in THEMES) {
+  const sizes = [16, 20, 24, 32];
+  paint(sizes.map((s) => [draw(s, true, theme)])).forEach((p, i) => save(`src-tauri/icons/${theme}-${sizes[i]}.png`, p.png));
+}
 /* The window shows the first one, so that is a size that scales down well. */
 save("src-tauri/icons/icon.ico", ico([48, 16, 20, 24, 32, 40, 64, 256].map((s) => all[s])));
 save("lite/app.ico", ico([16, 20, 24, 32, 48].map((s) => all[s])));

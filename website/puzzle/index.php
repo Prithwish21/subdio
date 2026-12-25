@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/lib.php';
 
 header('Cache-Control: no-store');
-header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
 header('Referrer-Policy: same-origin');
 header('X-Content-Type-Options: nosniff');
 
@@ -29,7 +29,7 @@ if ($mine !== null) {
 } elseif (!$ready) {
     $title = 'This server can\'t save files';
 } elseif (!$open) {
-    $title = $mistake ? 'There is a typing mistake in config.php' : 'The key isn\'t here yet';
+    $title = $mistake ? 'There is a typing mistake in config.php' : 'Can you solve this sky?';
 } elseif ($left) {
     $title = $many ? 'Solve this sky and a key is yours' : 'Solve this sky and the key is yours';
 } else {
@@ -47,7 +47,7 @@ if ($mine !== null) {
 <?php elseif ($mistake): ?>
     <p>If this is your website: look at line <?= $mistake ?> of <b>config.php</b> and the one above it. Often a quote or a comma is missing.</p>
 <?php elseif (!$open): ?>
-    <p>If this is your website: open <b>config.php</b> and paste your key where it says so. The puzzle already works.</p>
+    <p>There is no key to win right now, but you can play for fun. If this is your website, put your key into <b>config.php</b>.</p>
 <?php elseif ($last && $mine === null): ?>
     <p><?= $many ? 'The last one' : 'It' ?> went to somebody on <time datetime="<?= gmdate('c', $last['at']) ?>"><?= gmdate('j F Y', $last['at']) ?></time>, who needed <?= duration($last['took']) ?>. You can still solve this sky for fun.</p>
 <?php endif ?>
@@ -72,7 +72,7 @@ if ($mine !== null) {
   </div>
   <div class="tools">
     <p id="alert" class="alert" role="status" hidden><b></b><span></span></p>
-    <p class="hint">Press once to rule a cell out, twice for a star.<span class="mouse"> Drag to rule out several.</span></p>
+    <p class="hint">Press once for a star, twice to rule a cell out.<span class="mouse"> Drag to rule out several.</span></p>
     <button id="undo" disabled>Undo</button>
     <button id="clear" disabled>Clear</button>
     <a id="new" href="?new" rel="nofollow">New sky</a>
