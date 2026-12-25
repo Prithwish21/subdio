@@ -98,7 +98,7 @@ function ask(string $id, string $key)
         return 'unavailable';
     }
     $reading = [];
-    foreach (['temperature', 'humidity', 'wind_speed', 'wind_direction', 'rain_intensity', 'rain_accumulation'] as $name) {
+    foreach (['temperature', 'humidity', 'wind_speed', 'wind_direction', 'rain_intensity', 'rain_accumulation', 'aqi_pm_10', 'aqi_pm_2_point_5'] as $name) {
         $reading[$name] = is_numeric($data[$name] ?? null) ? (float) $data[$name] : null;
     }
     return array_filter($reading, 'is_float') ? $reading : 'unavailable';
@@ -106,7 +106,7 @@ function ask(string $id, string $key)
 
 $id = sent($_GET, 'id');
 $list = (string) @file_get_contents(__DIR__ . '/assets/stations.js');
-if (!preg_match('/^ZWL\d{6}$/D', $id) || strpos($list, "|$id|") === false) {
+if (!preg_match('/^ZWL\d{6}$/D', $id) || !preg_match("/\\|$id\\|(-?[\d.]+)\\|(-?[\d.]+)\\|/", $list, $spot)) {
     http_response_code(404);
     reply(['problem' => 'unsupported']);
 }
@@ -142,4 +142,4 @@ if ($saved['at'] < $now - 3 * 3600) {
 }
 close_file($handle, $saved);
 unset($saved['tried']);
-reply($saved + ['now' => $now]);
+reply($saved + ['now' => $now, 'spot' => [(float) $spot[1], (float) $spot[2]]]);

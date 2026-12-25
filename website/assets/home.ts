@@ -2,11 +2,12 @@
    Without a server or a key it shows the app's own sample weather instead. */
 
 import type { Condition, Reading } from "../../src/bridge";
-import { iconFor, type Look } from "../../src/icons";
+import { comfort, compassPoint, dewPoint, feelsLike, moonLit, moonName, sunTimes, windName } from "../../src/details";
+import { iconFor, moonPhase, type Look } from "../../src/icons";
 import { Sky } from "../../src/particles";
 import { attachFinder } from "./finder";
 
-type Measured = Pick<Reading, "temperature" | "humidity" | "wind_speed" | "wind_direction" | "rain_intensity" | "rain_accumulation">;
+type Measured = Pick<Reading, "temperature" | "humidity" | "wind_speed" | "wind_direction" | "rain_intensity" | "rain_accumulation"> & { aqi_pm_10?: number | null; aqi_pm_2_point_5?: number | null };
 interface Answer {
   problem: string | null;
   at: number;
@@ -14,6 +15,7 @@ interface Answer {
   now: number;
   reading: Measured | null;
   history: [at: number, temperature: number | null, rain: number | null][];
+  spot: [latitude: number, longitude: number];
 }
 
 const sample = (temperature: number, humidity: number, wind_speed: number, wind_direction: number, rain_intensity = 0, rain_accumulation = 0): Measured =>
@@ -75,6 +77,57 @@ function draw(reading: Measured, condition: Condition, at: number): void {
   find("alert").hidden = !alert;
   if (alert) find("alert").replaceChildren(Object.assign(document.createElement("b"), { textContent: alert[0] }), alert[1]);
   sky.show(condition, reading.rain_intensity ?? 0, wind ?? 0, from ?? 0);
+  drawMore(reading, at);
+}
+
+/** Worked out from the reading, as in the app. */
+function drawMore(reading: Measured, at: number): void {
+  const all: Reading = { device_type: 1, pm_2_5: null, pm_10: null, ...reading }, degrees = (value: number | null) => (value === null ? "—" : `${value.toFixed(0)}°`);
+  const dew = dewPoint(all), { temperature, wind_speed: speed, wind_direction: from, aqi_pm_2_point_5: fine = null, aqi_pm_10: coarse = null } = reading;
+  const day = live ? live.history.flatMap(([, measured]) => measured ?? []) : temperature === null ? [] : [temperature, temperature + 6.8];
+  const [latitude, longitude] = live?.spot ?? [19.0689, 72.833], sun = sunTimes(latitude, longitude, new Date(at * 1000)), phase = moonPhase(at);
+  const clock = (time: number) => new Date(time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  const since = live?.history[0]?.[0];
+  const text: Record<string, string> = {
+    span: since && at - since < 82_800 ? `Since ${new Date(since * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : "Last 24 hours",
+    feels: degrees(feelsLike(all)), dew: degrees(dew), comfort: dew === null ? "" : comfort(dew),
+    high: degrees(day.length ? Math.max(...day) : null), low: degrees(day.length ? Math.min(...day) : null),
+    breeze: speed === null ? "—" : windName(speed), from: speed === null ? "Not measured now" : from === null || speed < 0.5 ? "" : `from the ${compassPoint(from)}`,
+    moon: moonName(phase), lit: `${moonLit(phase)}% lit`,
+    air: fine === null ? "—" : `${fine.toFixed(0)} PM2.5`, dust: coarse !== null ? `${coarse.toFixed(0)} PM10` : fine === null ? "Not measured here" : "",
+  };
+  for (const [name, value] of Object.entries(text)) find(name).textContent = value;
+  find("sun").hidden = !sun;
+  if (!sun) return;
+  const now = Date.now(), along = Math.min(1, Math.max(0, (now - sun.rise) / (sun.set - sun.rise))), minutes = Math.round((sun.set - sun.rise) / 60_000);
+  find("sunrise").textContent = `Sunrise ${clock(sun.rise)}`;
+  find("sunset").textContent = `Sunset ${clock(sun.set)}`;
+  find("daylight").textContent = `${Math.floor(minutes / 60)} h ${minutes % 60} m`;
+  find("sun").classList.toggle("night", now < sun.rise || now > sun.set);
+  sunAt = along;
+  cancelAnimationFrame(rising);
+  placeSun(along);
+}
+
+let sunAt = 0, rising = 0;
+function placeSun(along: number): void {
+  const path = find("sun").querySelector<SVGPathElement>(".path")!, dot = path.getPointAtLength(along * path.getTotalLength()), circle = find("sun").querySelector("circle")!;
+  find("sun").style.setProperty("--sun", along.toFixed(4));
+  circle.setAttribute("cx", dot.x.toFixed(2));
+  circle.setAttribute("cy", dot.y.toFixed(2));
+}
+/** The sun travels from sunrise to where it stands now. */
+function riseSun(): void {
+  cancelAnimationFrame(rising);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return placeSun(sunAt);
+  const begin = performance.now() + 180;
+  const step = (now: number) => {
+    const part = Math.min(1, Math.max(0, (now - begin) / 1100));
+    placeSun(sunAt * (1 - (1 - part) ** 3));
+    if (part < 1) rising = requestAnimationFrame(step);
+  };
+  placeSun(0);
+  rising = requestAnimationFrame(step);
 }
 
 /** One bar for each half hour of the last day. Where nothing was measured, only a stub stands. */
@@ -158,7 +211,16 @@ const suggestions = attachFinder({
     void ask(next);
   },
 });
+const more = find("more");
+function toggleMore(open: boolean): void {
+  more.classList.toggle("open", open);
+  more.inert = !open;
+  if (open) riseSun();
+  find("open").ariaExpanded = String(open);
+}
+find("open").addEventListener("click", () => toggleMore(!more.classList.contains("open")));
 function toggle(open: boolean): void {
+  if (open) toggleMore(false);
   search.classList.toggle("open", open);
   search.inert = !open;
   find("place").ariaExpanded = String(open);
@@ -168,15 +230,16 @@ function toggle(open: boolean): void {
 }
 find("place").addEventListener("click", () => toggle(!search.classList.contains("open")));
 frame.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || !search.classList.contains("open")) return;
-  toggle(false);
-  find("place").focus();
+  if (event.key !== "Escape") return;
+  if (search.classList.contains("open")) toggle(false), find("place").focus();
+  else if (more.classList.contains("open")) toggleMore(false), find("open").focus();
 });
 find("refresh").addEventListener("click", () => void ask());
 find("theme").addEventListener("click", () => document.getElementById("theme")!.click());
 
 const wake = document.querySelector<HTMLButtonElement>(".wake")!;
 function sleep(asleep: boolean): void {
+  toggleMore(false);
   toggle(false);
   frame.classList.toggle("asleep", asleep);
   frame.inert = asleep;
@@ -199,7 +262,7 @@ try {
   if (/^ZWL\d{6}$/.test(id) && typeof name === "string") place = { id, name };
 } catch { /* Nothing saved. */ }
 find("name").textContent = place.name;
-search.inert = true;
+search.inert = more.inert = true;
 void ask();
 addEventListener("theme", show);
 /* A page that stays open keeps up, but only while somebody can see it. */

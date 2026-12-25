@@ -22,6 +22,22 @@
           <ul id="places" role="listbox" aria-label="Places"></ul>
           <p role="status"></p>
         </div>
+        <div class="sheet" data-is="more" role="region" aria-label="More about the weather">
+          <dl class="metrics">
+            <div><dt>Feels like</dt><dd data-is="feels"></dd></div>
+            <div><dt>Dew point</dt><dd data-is="dew"></dd><dd class="sub" data-is="comfort"></dd></div>
+            <div><dt data-is="span">Last 24 hours</dt><dd><span data-is="high"></span><small>high</small></dd><dd class="sub"><span data-is="low"></span> low</dd></div>
+          </dl>
+          <div class="sun" data-is="sun">
+            <svg viewBox="0 0 336 78" aria-hidden="true"><path class="track arc" d="M8 70A160 62 0 0 1 328 70" pathLength="1"/><path class="path" d="M8 70A160 62 0 0 1 328 70" pathLength="1"/><path class="track" d="M0 70h336"/><circle r="5" cx="8" cy="70"/></svg>
+            <div class="times"><span data-is="sunrise"></span><span data-is="daylight"></span><span data-is="sunset"></span></div>
+          </div>
+          <dl class="metrics words">
+            <div><dt>Wind</dt><dd data-is="breeze"></dd><dd class="sub" data-is="from"></dd></div>
+            <div><dt>Moon</dt><dd data-is="moon"></dd><dd class="sub" data-is="lit"></dd></div>
+            <div><dt>Air</dt><dd data-is="air"></dd><dd class="sub" data-is="dust"></dd></div>
+          </dl>
+        </div>
         <div class="now">
           <div class="icon" data-is="icon"></div>
           <p class="greeting" data-is="greeting"></p>
@@ -36,7 +52,7 @@
         </dl>
         <div class="bars" data-is="bars" aria-hidden="true">{{bars}}</div>
         <div class="times" data-is="times"><span>Now</span></div>
-        <div class="foot"><span data-is="status">Sample data</span><button data-is="refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></button></div>
+        <div class="foot"><span data-is="status">Sample data</span><span><button data-is="open" aria-expanded="false">Details <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button><button data-is="refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></button></span></div>
       </div>
       <button class="wake" hidden>Open Subdio</button>
     </div>
