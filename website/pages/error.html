@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{title}} | Subdio</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000">
+  <link rel="icon" href="{{icon}}">
+  <script>
+    {
+      const papers = { black: "#000000", white: "#ffffff", monsoon: "#12303a", indigo: "#20205a", marigold: "#f6b11f", lotus: "#f6ccd6" };
+      let theme;
+      try { theme = localStorage.getItem("theme"); } catch { /* Not allowed to remember. */ }
+      if (!(theme in papers)) theme = matchMedia("(prefers-color-scheme: light)").matches ? "white" : "black";
+      document.documentElement.dataset.theme = theme;
+      document.querySelector("meta[name=theme-color]").content = papers[theme];
+    }
+  </script>
+  <style>
+    :root, [data-theme="black"] { --bg: #000; --text: #fff; --muted: #8f8f8f; --ink: 255, 255, 255; }
+    [data-theme="white"] { --bg: #fff; --text: #000; --muted: #666; --ink: 0, 0, 0; }
+    [data-theme="monsoon"] { --bg: #12303a; --text: #e4f3f2; --muted: #95b8ba; --ink: 228, 243, 242; }
+    [data-theme="indigo"] { --bg: #20205a; --text: #ecebff; --muted: #aeade0; --ink: 236, 235, 255; }
+    [data-theme="marigold"] { --bg: #f6b11f; --text: #241500; --muted: #5c3d00; --ink: 36, 21, 0; }
+    [data-theme="lotus"] { --bg: #f6ccd6; --text: #43091f; --muted: #7d3b56; --ink: 67, 9, 31; }
+    * { box-sizing: border-box; margin: 0; }
+    html { background: var(--bg); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    body {
+      display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; color: var(--text);
+      font: 400 16px/1.55 "SF Pro Display", "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    }
+    a { color: inherit; text-decoration: none; touch-action: manipulation; }
+    :focus-visible { outline: 1px solid var(--text); outline-offset: 3px; }
+    main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; width: 100%; max-width: 1104px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 32px); }
+    .number { margin-left: -0.05em; font-size: clamp(128px, 34vw, 240px); font-weight: 200; line-height: 0.95; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+    h1 { margin: 16px 0 8px; font-size: 26px; font-weight: 500; line-height: 1.25; letter-spacing: -0.01em; }
+    p { color: var(--muted); }
+    .button { display: inline-flex; align-items: center; min-height: 48px; margin-top: 28px; padding: 0 24px; border-radius: 99px; background: var(--text); color: var(--bg); font-weight: 500; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .button:active { transform: scale(0.97); }
+    /* The sun has set: only its last light is above the horizon. */
+    .sunset {
+      height: 25vh; min-height: 130px; border-bottom: 1px solid rgba(var(--ink), 0.3);
+      background: radial-gradient(circle at 50% 145%, rgba(var(--ink), 0.3) 21vh, rgba(var(--ink), 0.16) calc(21vh + 1px) 27vh, rgba(var(--ink), 0.07) calc(27vh + 1px) 34vh, transparent calc(34vh + 1px));
+    }
+    .ground { height: calc(56px + env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="number" style="color: inherit">{{code}}</p>
+    <h1>{{title}}</h1>
+    <p>{{note}}</p>
+    <a class="button" href="/">Go to the start page</a>
+  </main>
+  <div class="sunset"></div>
+  <div class="ground"></div>
+</body>
+</html>

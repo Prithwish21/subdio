@@ -5,30 +5,6 @@ const SIZE = 10, EMPTY = 0, OUT = 1, STAR = 2;
 const $ = (id) => document.getElementById(id);
 const board = $("board"), { sky, areas, age, open } = board.dataset;
 
-/* ---- Colours, like the app: the button swaps light and dark, the dots pick a theme ---- */
-
-const LIGHT = ["white", "marigold", "lotus"];
-const root = document.documentElement;
-const swatches = [...$("themes").children];
-
-function theme() {
-  return root.dataset.theme ?? (matchMedia("(prefers-color-scheme: light)").matches ? "white" : "black");
-}
-
-function show_theme() {
-  for (const s of swatches) s.setAttribute("aria-checked", s.dataset.theme === theme());
-}
-
-function set_theme(name) {
-  const change = () => { root.dataset.theme = name; show_theme(); };
-  document.startViewTransition ? document.startViewTransition(change) : change();
-  document.cookie = `theme=${name}; path=/; max-age=31536000; samesite=lax`;
-}
-
-$("theme").addEventListener("click", () => set_theme(LIGHT.includes(theme()) ? "black" : "white"));
-for (const s of swatches) s.addEventListener("click", () => set_theme(s.dataset.theme));
-show_theme();
-
 /* ---- The board ---- */
 
 if (areas) {

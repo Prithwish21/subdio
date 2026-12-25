@@ -1,0 +1,163 @@
+/* Makes "htdocs", the folder to upload, from the files around this one:
+
+     npm run website
+
+   Every page is a plain file, except for the puzzle, which is PHP. */
+
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { build } from "vite";
+
+const here = (path) => fileURLToPath(new URL(path, import.meta.url));
+const out = (path) => here(`htdocs/${path}`);
+const read = (path) => readFile(here(path), "utf8");
+const write = async (path, text) => {
+  await mkdir(out(`${path}/..`), { recursive: true });
+  await writeFile(out(path), text);
+};
+
+/* ---- What the pages say about the app ---- */
+
+const github = "https://github.com/Prithwish21/subdio";
+const list = (await read("../src/stations.txt")).split("\n");
+const stations = list.filter((line) => line.includes("|"));
+const kind = (name) => stations.filter((line) => line.trim().endsWith(`|${name}`)).length;
+
+const facts = {
+  github,
+  setup: `${github}/releases/latest/download/Subdio_setup.exe`,
+  lite: `${github}/releases/latest/download/Subdio_Lite_setup.exe`,
+  setupSize: "1.6 MB",
+  liteSize: "0.16 MB",
+  dashboard: "https://www.weatherunion.com/dashboard/",
+  places: stations.length,
+  cities: list.filter((line) => line.startsWith("# ")).length,
+  full: kind("full"),
+  part: kind("part"),
+  rain: kind("rain"),
+  bars: bars(),
+  swatches: swatches(),
+};
+
+/** The day of the app's sample weather: warm in the afternoon, with a shower a few hours ago. */
+function bars() {
+  return Array.from({ length: 48 }, (_, i) => {
+    const ago = (47 - i) / 2, warmth = (1 - Math.cos((ago / 24) * 2 * Math.PI)) / 2;
+    return `<i style="--i:${i};--h:${(0.3 + 0.7 * warmth).toFixed(3)}"${ago >= 5 && ago < 8.5 ? ' class="wet"' : ""}></i>`;
+  }).join("");
+}
+
+function swatches() {
+  const themes = ["Black", "White", "Monsoon", "Indigo", "Marigold", "Lotus"];
+  const dots = themes.map((name) => `<button class="swatch" role="radio" data-theme="${name.toLowerCase()}" aria-checked="false" aria-label="${name}" title="${name}"></button>`);
+  return `<div class="swatches" role="radiogroup" aria-label="Theme">${dots.join("")}</div>`;
+}
+
+/** Puts the values into the text. A name that nobody has filled in is a mistake. */
+const fill = (text, values) =>
+  text.replace(/\{\{(\w+)\}\}/g, (_, name) => {
+    if (!(name in values)) throw new Error(`Nothing for {{${name}}}`);
+    return values[name];
+  });
+
+/* ---- Files that pages load ---- */
+
+await rm(out(""), { recursive: true, force: true });
+
+/** Each script stands alone, so that a page loads one small file and no more. */
+async function bundle(source, target) {
+  const [, folder, name] = target.match(/^(.*)\/(.*)$/);
+  const script = !name.endsWith(".css");
+  await build({
+    configFile: false, logLevel: "warn", root: here(""),
+    build: {
+      outDir: out(folder), emptyOutDir: false, target: "es2022", modulePreload: false,
+      rolldownOptions: { input: here(source), output: { ...(script && { format: "iife" }), entryFileNames: name, assetFileNames: name } },
+    },
+  });
+}
+const made = {
+  style: ["assets/style.css", "assets/style.css"],
+  site: ["assets/site.js", "assets/site.js"],
+  home: ["assets/home.ts", "assets/home.js"],
+  features: ["assets/features.ts", "assets/features.js"],
+  puzzleStyle: ["puzzle/puzzle.css", "puzzle/puzzle.css"],
+  puzzle: ["puzzle/puzzle.js", "puzzle/puzzle.js"],
+};
+const copied = {
+  icon: ["assets/icon.svg", "assets/icon.svg"],
+  touchIcon: ["assets/icon-180.png", "assets/icon-180.png"],
+};
+await Promise.all([
+  ...Object.values(made).map(([source, target]) => bundle(source, target)),
+  ...Object.values(copied).map(([source, target]) => cp(here(source), out(target))),
+  write("assets/stations.js", `/*\n${(await read("../docs/weather-union-rs-license.txt")).trim()}\n*/\nvar stations = ${JSON.stringify(list.join("\n"))};\n`),
+]);
+
+/** Every address changes whenever its file does, so that browsers can keep the file for good. */
+const address = {};
+for (const [name, [, target]] of Object.entries({ ...made, ...copied, stations: ["", "assets/stations.js"] })) {
+  address[name] = `${target}?${createHash("sha256").update(await readFile(out(target))).digest("hex").slice(0, 8)}`;
+}
+
+/* ---- Pages ---- */
+
+const shell = await read("shell.html");
+const menu = [["features", "Features"], ["lite", "Lite"], ["start", "Get started"], ["puzzle", "Puzzle"]];
+
+/** One page: the text from "source" inside the frame that all of them share. */
+async function page(folder, source, title, description, { script, style } = {}) {
+  const root = folder ? "../" : "./", dynamic = source.endsWith(".php");
+  let text = await read(source), before = "";
+  if (dynamic) [before, text] = text.split("{{page}}\n");
+  const links = menu.map(([to, name]) => `<a href="${root}${to}/"${to === folder ? ' aria-current="page"' : ""}>${name}</a>`).join("\n      ");
+  const head = [
+    `<link rel="stylesheet" href="${root}${address.style}">`,
+    style && `<link rel="stylesheet" href="${root}${address[style]}">`,
+    `<link rel="icon" href="${root}${address.icon}" type="image/svg+xml">`,
+    `<link rel="apple-touch-icon" href="${root}${address.touchIcon}">`,
+    script && `<script src="${root}${address[script]}" defer></script>`,
+    /* Gets the next page as soon as somebody reaches for its link. Not the puzzle: it would deal a new one. */
+    !dynamic && `<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"*puzzle/*"}}]},"eagerness":"moderate"}]}</script>`,
+  ].filter(Boolean).join("\n  ");
+  const values = { ...facts, root, title, description, links, head, icon: root + address.icon, site: root + address.site, stations: root + address.stations, name: folder || "home" };
+  /* The first page has its swatches next to the picture of the app. */
+  values.themes = folder ? facts.swatches : "";
+  const main = fill(text, values).trimEnd().replace(/\n(?=.)/g, "\n    ");
+  await write(`${folder ? `${folder}/` : ""}index.${dynamic ? "php" : "html"}`, before + fill(shell, { ...values, main }));
+}
+
+await Promise.all([
+  page("", "pages/home.html", "Subdio, a quiet weather app for Windows",
+    "Live weather from ground stations across India, over a sky that moves with the real rain and wind. Free, small and private.", { script: "home" }),
+  page("features", "pages/features.html", "What Subdio can do",
+    `Live readings in ${facts.places} places, a search that forgives typos, the last 24 hours, alerts, six themes and a moving sky.`, { script: "features" }),
+  page("lite", "pages/lite.html", "Subdio Lite, for old and slow PCs",
+    "The same weather in 1.3 MB of memory. One small file, made for Windows 2000 to 11."),
+  page("start", "pages/start.html", "Get started with Subdio",
+    "Install Subdio, get your free weather key and choose your place. With answers to common questions."),
+  page("privacy", "pages/privacy.html", "Privacy | Subdio",
+    "What Subdio and this website know about you, and who they talk to."),
+  page("puzzle", "puzzle/index.php", "Solve the sky | Subdio",
+    "Place twenty stars. The first person who solves a sky wins a free weather key for Subdio.", { script: "puzzle", style: "puzzleStyle" }),
+]);
+
+/* ---- Pages for when something goes wrong. Each is complete in itself, whatever else is missing. ---- */
+
+const troubles = [
+  [403, "This part is closed", "There is nothing to see in this folder."],
+  [404, "There is nothing at this address", "The link may be old, or it has a typing mistake."],
+  [500, "Something broke on this website", "It isn't your fault. Try again in a moment."],
+  [503, "The website needs a short break", "Too many people may be here at once. Try again in a moment."],
+];
+const error = await read("pages/error.html");
+const icon = `data:image/svg+xml,${encodeURIComponent((await read("assets/icon.svg")).trim())}`;
+await Promise.all(troubles.map(([code, title, note]) => write(`${code}.html`, fill(error, { code, title, note, icon }))));
+
+/* ---- Everything else goes along as it is ---- */
+
+await cp(here(".htaccess"), out(".htaccess"));
+for (const name of ["lib.php", "claim.php", "skies.php", "data/.htaccess"]) await cp(here(`puzzle/${name}`), out(`puzzle/${name}`));
+await cp(here(existsSync(here("puzzle/config.php")) ? "puzzle/config.php" : "puzzle/config.example.php"), out("puzzle/config.php"));

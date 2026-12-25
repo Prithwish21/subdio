@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <meta name="theme-color" content="#000">
+  <script src="{{site}}"></script>
+  {{head}}
+</head>
+<body class="{{name}}">
+  <a class="skip" href="#main">Skip the menu</a>
+  <header>
+    <a class="brand" href="{{root}}"><img src="{{icon}}" width="26" height="26" alt="">Subdio</a>
+    <nav aria-label="Pages">
+      {{links}}
+    </nav>
+    <button id="theme" class="icon-button" title="Light or dark" aria-label="Light or dark">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="solid"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    {{main}}
+  </main>
+
+  <footer>
+    <div>
+      <p>Subdio is Latin for “under the open sky”. The readings come from <a href="https://www.weatherunion.com/">Weather Union</a>. This is an independent project, not made or endorsed by Weather Union or Zomato.</p>
+      <p class="links"><a href="{{root}}privacy/">Privacy</a><a href="{{github}}">Source code</a><a href="{{github}}/releases">All versions</a></p>
+    </div>
+    {{themes}}
+  </footer>
+</body>
+</html>

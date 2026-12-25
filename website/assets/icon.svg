@@ -1,7 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" rx="224" fill="#000"/>
-  <g fill="none" stroke="#fff" stroke-width="52" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="512" cy="512" r="150"/>
-    <path d="M512 212v64M512 748v64M212 512h64M748 512h64M300 300l45 45M679 679l45 45M724 300l-45 45M345 679l-45 45"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <clipPath id="tile"><rect width="256" height="256" rx="58"/></clipPath>
+  <clipPath id="sky"><path d="M0 0h256v182H0z"/></clipPath>
+  <linearGradient id="night" x2="0" y2="1"><stop stop-color="#1d1d55"/><stop offset="1" stop-color="#2b2b7a"/></linearGradient>
+  <g clip-path="url(#tile)">
+    <path d="M0 182h256V256H0z" fill="#3a3a96"/>
+    <g clip-path="url(#sky)">
+      <path d="M0 0h256v182H0z" fill="url(#night)"/>
+      <circle cx="128" cy="182" r="172" fill="#4b3f97"/>
+      <circle cx="128" cy="182" r="128" fill="#f6ccd6"/>
+      <circle cx="128" cy="182" r="86" fill="#f6b11f"/>
+      <circle cx="128" cy="182" r="46" fill="#fff"/>
+    </g>
   </g>
 </svg>

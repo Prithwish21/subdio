@@ -1,0 +1,120 @@
+<section class="intro">
+  <p class="reading"><span class="number">{{places}}</span><span class="unit">places</span></p>
+  <h1>What Subdio can do</h1>
+  <p class="note">Live readings in {{cities}} Indian cities, a look back at the last day, and a sky that joins in. Most things on this page can be tried out right here.</p>
+</section>
+
+<section class="part">
+  <div>
+    <h2>Find your place</h2>
+    <p>Search by city, area or landmark. Typos are forgiven, and old names lead to the right place. You can also enter coordinates or a station's ID.</p>
+    <p>{{full}} stations measure everything. {{rain}} measure only rain, and Subdio then shows how much has fallen today.</p>
+  </div>
+  <div class="finder">
+    <label for="place">Is your place covered?</label>
+    <input id="place" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="places" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="60" placeholder="Try “banglore”" data-list="{{stations}}">
+    <ul id="places" role="listbox" aria-label="Places"></ul>
+    <output></output>
+  </div>
+</section>
+
+<section class="part">
+  <div>
+    <h2>A sky that moves with the weather</h2>
+    <p>Rain falls harder when it rains harder, and it leans with the real wind. At night the stars come out and the moon is in its true phase.</p>
+    <p>Choose <b>Smooth</b> for as many frames as your screen can show, or <b>Normal</b> to go easy on your PC.</p>
+  </div>
+  <div>
+    <div class="scene"><canvas aria-hidden="true"></canvas><div class="icon" aria-hidden="true"></div><p role="status"></p></div>
+    <div class="chips" role="group" aria-label="Weather"></div>
+  </div>
+</section>
+
+<section class="part">
+  <div>
+    <h2>The last 24 hours</h2>
+    <p>One bar for each half hour: taller when it was warmer, stronger when it rained. Move along them to look back.</p>
+  </div>
+  <div class="strip">
+    <output><b>27.4°</b><span>Now</span></output>
+    <div class="bars" role="slider" tabindex="0" aria-label="Look back over the last 24 hours" aria-valuemin="0" aria-valuemax="47" aria-valuenow="47">{{bars}}</div>
+    <div class="times" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="part">
+  <div>
+    <h2>Alerts</h2>
+    <p>A Windows notification for rain, heavy rain, heat, cold and strong wind. You choose which ones you want and from what level.</p>
+  </div>
+  <div class="pills">
+    <p class="alert"><b>Rain starting</b><span>0.12 mm/min</span></p>
+    <p class="alert"><b>Extreme heat</b><span>41.7 °C</span></p>
+    <p class="alert"><b>High wind</b><span>45 km/h</span></p>
+  </div>
+</section>
+
+<section class="part">
+  <div>
+    <h2>Six themes</h2>
+    <p>Each is one paper and one ink. The button at the top of the app switches between your light and your dark one, or goes through all six.</p>
+  </div>
+  {{swatches}}
+</section>
+
+<section class="part">
+  <div>
+    <h2>More, if you want it</h2>
+    <p>Two switches in Settings add to the page below the weather. Both are off at first.</p>
+    <p><b>Weather details</b> are worked out from the reading. Cloud cover is an estimate from Open-Meteo.</p>
+    <p><b>Map</b> is a street map in the colours of your theme. Click anywhere to see the weather there.</p>
+  </div>
+  <div class="details">
+    <dl class="metrics">
+      <div><dt>Feels like</dt><dd>29°</dd></div>
+      <div><dt>Dew point</dt><dd>15°</dd><dd class="sub">Comfortable</dd></div>
+      <div><dt>Last 24 hours</dt><dd>34°<small>high</small></dd><dd class="sub">27° low</dd></div>
+    </dl>
+    <dl class="metrics">
+      <div><dt>Sunset</dt><dd class="word">5:12 pm</dd></div>
+      <div><dt>Moon</dt><dd class="word">Full moon</dd></div>
+      <div><dt>Air</dt><dd>38<small>PM2.5</small></dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="part">
+  <div>
+    <h2>Easy on your PC</h2>
+    <p>Subdio takes about 4 MB on the disk.</p>
+  </div>
+  <ul class="rows">
+    <li><h3>Opens at once</h3><p>Closing the window puts it to sleep next to the clock, so it is back with one click. It can also get ready when you sign in to Windows.</p></li>
+    <li><h3>Shows something right away</h3><p>The last reading is saved and appears first. A new one follows when it is due.</p></li>
+    <li><h3>Saves on requests</h3><p>It asks every 15 minutes, every 5 while it rains, and every 30 at night or when it is closed. A free key allows 1,000 requests a day.</p></li>
+  </ul>
+</section>
+
+<section class="part">
+  <h2>Keyboard</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row"><kbd>Ctrl</kbd> <kbd>,</kbd></th><td>Open or close Settings</td></tr>
+      <tr><th scope="row"><kbd>F5</kbd></th><td>Refresh</td></tr>
+      <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>Look back and forward on the bars</td></tr>
+      <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>Move through the suggestions</td></tr>
+      <tr><th scope="row"><kbd>Esc</kbd></th><td>Close Settings, or return to now</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="part">
+  <h2>Try it on your PC</h2>
+  <div>
+    <p class="actions">
+      <a class="button primary" href="{{setup}}">Download for Windows</a>
+      <a class="button" href="{{root}}start/">How to get started</a>
+    </p>
+    <p class="fine">Free, {{setupSize}}, for Windows 10 and 11.</p>
+  </div>
+</section>

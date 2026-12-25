@@ -1,0 +1,85 @@
+/* The puzzle: what it is about on one side, the board on the other. */
+
+.puzzle main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px 72px; align-items: center; padding: 8px 0 32px; font-size: 15px; }
+.puzzle main > .fine { grid-column: 1 / -1; max-width: 640px; }
+.story { max-width: 420px; }
+.greeting, .note, .prize > p:last-child, .hint { color: var(--muted); }
+.story .reading { margin: 2px 0 0 -6px; }
+.story .number { font-size: 112px; line-height: 1.1; }
+.story .unit { font-size: 17px; }
+h1 { margin: 6px 0 10px; font-size: 22px; line-height: 1.3; }
+.note p + p { margin-top: 6px; }
+.note b { font-weight: 500; color: var(--text); }
+
+.alert { align-items: center; margin-top: 16px; padding: 9px 18px; font-size: 14px; animation: arrive 500ms var(--ease); }
+.alert button { padding: 4px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.alert :focus-visible { outline-color: var(--bg); }
+.prize .alert { margin-bottom: 14px; }
+.prize code { min-width: 0; overflow-wrap: anywhere; font: 500 14px/1.4 Consolas, "SF Mono", Menlo, monospace; -webkit-user-select: all; user-select: all; }
+
+.story .metrics { grid-template-columns: 1fr 1fr 1fr; margin-top: 24px; }
+.story .metrics > div { padding: 11px 0 10px 16px; }
+.story .metrics > div:first-child { padding-left: 0; }
+.story .metrics dt { font-size: 13px; }
+.story .metrics dd { gap: 5px; font-size: 24px; }
+.story .metrics small { font-size: 12px; }
+
+/* The width of the board is a multiple of ten, so that every line is sharp. */
+.play { --side: min(100vw - 32px, 100vh - 210px, 560px); --side: min(100vw - 32px, 100svh - 210px, 560px); width: max(300px, var(--side)); }
+@supports (width: round(down, 1px, 1px)) { .play { width: max(280px, round(down, var(--side), 10px)); } }
+#board { position: relative; aspect-ratio: 1; user-select: none; -webkit-user-select: none; }
+#board svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.row { display: grid; grid-template-columns: repeat(10, 1fr); height: 10%; }
+.cell { position: relative; display: block; background: rgba(var(--ink), var(--shade)); transition: background-color 200ms var(--ease); }
+@media (hover: hover) and (pointer: fine) { .cell:hover { background: rgba(var(--ink), calc(var(--shade) + 0.09)); } }
+.cell:active { background: rgba(var(--ink), calc(var(--shade) + 0.16)); transition-duration: 0ms; }
+.cell:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; z-index: 1; }
+/* A star, and the small cross of a cell that is ruled out. */
+.cell::before, .cell::after { content: ""; position: absolute; inset: 0; margin: auto; transition: transform 260ms var(--ease), opacity 160ms; }
+.cell::before { width: 42%; height: 42%; border-radius: 50%; background: var(--text); transform: scale(0); }
+.cell::after {
+  width: 24%; height: 24%; opacity: 0; transform: scale(0.4);
+  background: linear-gradient(45deg, transparent calc(50% - 0.7px), var(--muted) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.7px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.7px), var(--muted) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.7px));
+}
+.cell.star::before { transform: none; }
+.cell.out::after { opacity: 1; transform: none; }
+/* Stars that break a rule are hollow. */
+.cell.bad::before { background: none; box-shadow: inset 0 0 0 2px var(--text); }
+.thin, .thick { vector-effect: non-scaling-stroke; }
+.thin { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; transition: opacity 900ms var(--ease); }
+.thick { stroke: rgba(var(--ink), 0.8); stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; shape-rendering: crispEdges; transition: opacity 900ms var(--ease); }
+.link { stroke-width: 0.022; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+.tools { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 44px; margin: 8px -10px 0 0; font-size: 14px; }
+/* What is wrong shows in place of the hint, so that nothing moves. */
+.hint { flex: 1; font-size: 13px; line-height: 1.4; }
+.tools .alert { flex: 1; margin: 0 6px 0 0; padding: 6px 16px; font-size: 13px; }
+.tools .alert:not([hidden]) + .hint { display: none; }
+.tools > :is(button, a) { flex: none; padding: 11px 10px; border-radius: 8px; font-weight: 500; text-decoration: none; transition: background-color 200ms var(--ease), opacity 200ms; }
+.tools > :is(button, a):active { background: rgba(var(--ink), 0.12); }
+@media (hover: hover) and (pointer: fine) { .tools > :is(button, a):hover { background: rgba(var(--ink), 0.08); } }
+.tools > button:disabled { opacity: 0.35; pointer-events: none; }
+
+/* Solved: the lines step back and the stars join up. */
+.solved .cell { pointer-events: none; background: none; }
+.solved .cell::after { opacity: 0; }
+.solved .star::before { transform: scale(0.72); transition-duration: 900ms; }
+.solved .thin { opacity: 0; }
+.solved .thick { opacity: 0.12; }
+.solved .link { animation: draw 700ms var(--ease) calc(var(--i) * 90ms + 300ms) forwards; }
+.solved ~ .tools > :is(.hint, button) { visibility: hidden; }
+
+@media (max-width: 880px) {
+  .puzzle main { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 24px; padding-top: 16px; }
+  .puzzle main > .fine { justify-self: start; }
+  .story { width: 100%; max-width: 560px; }
+  .play { --side: min(100vw - 32px, 560px); }
+  .story .number { font-size: 88px; }
+  .story .metrics { margin-top: 16px; }
+}
+@media (hover: none) { .mouse { display: none; } }
+
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .link { stroke-dashoffset: 0; } }

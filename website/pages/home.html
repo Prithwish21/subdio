@@ -1,0 +1,72 @@
+<section class="hero">
+  <div>
+    <h1>Under the open sky</h1>
+    <p class="lead">Subdio is a quiet weather app for Windows. It shows what a station near you is measuring right now, and the rain and wind on screen move the way they do outside.</p>
+    <p class="actions">
+      <button id="share" class="button primary" data-link="{{root}}" hidden>Send the link to my PC</button>
+      <a class="button primary" href="{{setup}}">Download for Windows</a>
+      <a class="button" href="{{root}}lite/">Lite, for old PCs</a>
+    </p>
+    <p class="fine">Free, {{setupSize}}, for Windows 10 and 11.</p>
+  </div>
+  <div class="stage">
+    <div class="frame">
+      <div class="window" role="img" aria-label="The Subdio window with sample weather">
+        <canvas></canvas>
+        <div class="bar">
+          <b>Bandra West <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></b>
+          <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="solid"/></svg><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></span>
+        </div>
+        <div class="now">
+          <div class="icon" data-is="icon"></div>
+          <p class="greeting" data-is="greeting"></p>
+          <p class="temperature"><span data-is="temperature">27.4</span><i>°</i></p>
+          <p class="label" data-is="label">Clear</p>
+        </div>
+        <p class="alert" data-is="alert" hidden></p>
+        <dl class="metrics">
+          <div><dt>Humidity</dt><dd><span data-is="humidity">48</span><small>%</small></dd></div>
+          <div><dt>Wind</dt><dd><span data-is="wind">8</span><small>km/h</small><svg viewBox="0 0 24 24" data-is="compass"><path d="M12 20V4M6.5 9.5 12 4l5.5 5.5"/></svg></dd></div>
+          <div><dt>Rain</dt><dd><span data-is="rain">0.00</span><small>mm/min</small></dd><dd class="sub"><span data-is="today">0.0</span> mm today</dd></div>
+        </dl>
+        <div class="bars">{{bars}}</div>
+        <div class="times" data-is="times"><span>Now</span></div>
+        <p class="foot">Sample data <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></p>
+      </div>
+    </div>
+    {{swatches}}
+    <p class="fine">It comes in six themes. Try them.</p>
+  </div>
+</section>
+
+<dl class="metrics large">
+  <div><dt>Updates every</dt><dd>15<small>minutes</small></dd></div>
+  <div><dt>Places</dt><dd>{{places}}<small>in {{cities}} cities</small></dd></div>
+  <div><dt>Looks back</dt><dd>24<small>hours</small></dd></div>
+</dl>
+
+<section class="first">
+  <ul class="rows">
+    <li><h2>Real readings</h2><p>Temperature, humidity, wind and rain come from the Weather Union station that covers your place. Subdio shows the present and the last day. It doesn't forecast.</p></li>
+    <li><h2>Your place by name</h2><p>Type a city, an area or a landmark. Small typos are fine, and so are old names such as Calcutta.</p></li>
+    <li><h2>Alerts at your own levels</h2><p>Windows tells you about rain, heat, cold and strong wind. You decide what counts as strong.</p></li>
+    <li><h2>There in an instant</h2><p>Closed, it sleeps next to the clock. One click and the weather is back.</p></li>
+    <li><h2>Nobody is watching</h2><p>There are no ads, no tracking and no Subdio account. Your name, settings and readings stay on your PC.</p></li>
+  </ul>
+  <a class="more" href="{{root}}features/">Everything it can do</a>
+</section>
+
+<div class="duo">
+  <section>
+    <p class="reading"><span class="number">1.3</span><span class="unit">MB of memory</span></p>
+    <h2>Subdio Lite</h2>
+    <p>The same readings and themes for PCs that are old or slow. It is one small file, made for every Windows since 2000.</p>
+    <a class="more" href="{{root}}lite/">About Lite</a>
+  </section>
+  <section>
+    <p class="reading"><span class="number">20</span><span class="unit">stars</span></p>
+    <h2>Win a weather key</h2>
+    <p>Subdio needs a key from Weather Union. Signing up for one is free. You can also try to win one here, with a hard puzzle.</p>
+    <a class="more" href="{{root}}puzzle/">Solve the sky</a>
+  </section>
+</div>

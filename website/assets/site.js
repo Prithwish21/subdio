@@ -1,0 +1,80 @@
+/* Runs before anything is shown, so that every page appears in the right colours at once. */
+
+const PAPER = { black: "#000000", white: "#ffffff", monsoon: "#12303a", indigo: "#20205a", marigold: "#f6b11f", lotus: "#f6ccd6" };
+const LIGHT = ["white", "marigold", "lotus"];
+const root = document.documentElement;
+const light = matchMedia("(prefers-color-scheme: light)");
+const swatches = () => [...document.querySelectorAll(".swatch")];
+
+/* Private windows may refuse to remember anything. */
+function remembered() {
+  try { return localStorage.getItem("theme"); } catch { return null; }
+}
+let chosen = remembered();
+
+function paint() {
+  const theme = chosen in PAPER ? chosen : light.matches ? "white" : "black";
+  root.dataset.theme = theme;
+  document.querySelector("meta[name=theme-color]").content = PAPER[theme];
+  for (const swatch of swatches()) {
+    const on = swatch.dataset.theme === theme;
+    swatch.setAttribute("aria-checked", on);
+    swatch.tabIndex = on ? 0 : -1;
+  }
+  dispatchEvent(new Event("theme"));
+}
+
+function choose(theme) {
+  chosen = theme;
+  try { localStorage.setItem("theme", theme); } catch { /* Then only this page has it. */ }
+  if (!document.startViewTransition) return paint();
+  /* Choosing again before it has ended cuts it short, which is fine. */
+  document.startViewTransition(paint).ready.catch(() => {});
+}
+
+paint();
+light.addEventListener("change", paint);
+/* Back to a page that was left open in the background, perhaps with another theme. */
+addEventListener("pageshow", (event) => {
+  if (event.persisted) chosen = remembered(), paint();
+});
+
+addEventListener("DOMContentLoaded", () => {
+  paint();
+  document.getElementById("theme").addEventListener("click", () => choose(LIGHT.includes(root.dataset.theme) ? "black" : "white"));
+  for (const swatch of swatches()) {
+    swatch.addEventListener("click", () => choose(swatch.dataset.theme));
+    swatch.addEventListener("keydown", (event) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const group = [...swatch.parentNode.children], next = group.at((group.indexOf(swatch) + step) % group.length);
+      choose(next.dataset.theme);
+      next.focus();
+    });
+  }
+
+  const share = document.getElementById("share");
+  if (share && (navigator.share || navigator.clipboard)) {
+    const link = new URL(share.dataset.link, location.href.split("?")[0]).href, label = share.textContent;
+    share.hidden = false;
+    share.addEventListener("click", async () => {
+      try {
+        if (navigator.share) return await navigator.share({ title: "Subdio", text: "A quiet weather app for Windows", url: link });
+        await navigator.clipboard.writeText(link);
+        share.textContent = "Link copied";
+        setTimeout(() => { share.textContent = label; }, 2000);
+      } catch { /* Closed without sending it. */ }
+    });
+  }
+
+  /* Opened from a folder instead of a website, where "features/" doesn't lead to its page. */
+  if (location.protocol === "file:") {
+    for (const link of document.links) {
+      if (link.protocol !== "file:" || !link.pathname.endsWith("/")) continue;
+      if (link.pathname.endsWith("/puzzle/")) {
+        link.addEventListener("click", (event) => { event.preventDefault(); alert("The puzzle works once the website is online."); });
+      } else link.pathname += "index.html";
+    }
+  }
+});
