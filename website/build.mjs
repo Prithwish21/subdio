@@ -30,7 +30,8 @@ const kind = (name) => stations.filter((line) => line.trim().endsWith(`|${name}`
 const facts = {
   github,
   setup: `${github}/releases/latest/download/Subdio_setup.exe`,
-  lite: `${github}/releases/latest/download/Subdio_Lite_setup.exe`,
+  liteCode: `${github}-lite`,
+  lite: `${github}-lite/releases/latest/download/Subdio_Lite_setup.exe`,
   setupSize: "1.6 MB",
   liteSize: "0.16 MB",
   dashboard: "https://www.weatherunion.com/dashboard/",

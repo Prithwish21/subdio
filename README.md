@@ -29,13 +29,13 @@ Download a setup file and run it. It installs for your user only and needs no ad
 | Setup file | For |
 | --- | --- |
 | [`Subdio_setup.exe`](https://github.com/Prithwish21/subdio/releases/latest/download/Subdio_setup.exe) | Windows 10 and 11 |
-| [`Subdio_Lite_setup.exe`](https://github.com/Prithwish21/subdio/releases/latest/download/Subdio_Lite_setup.exe) | Old and slow PCs, see below |
+| [`Subdio_Lite_setup.exe`](https://github.com/Prithwish21/subdio-lite/releases/latest/download/Subdio_Lite_setup.exe) | Old and slow PCs, see below |
 
 The setup files aren't code-signed, so Windows SmartScreen may warn you. Choose **More info**, then **Run anyway**, if you trust this source.
 
 ## Subdio Lite, for old and slow PCs
 
-A separate program with the same look, written in plain C. It is one 200 KB file that needs nothing else on the PC, and the two can be installed side by side.
+A separate program with the same look, written in plain C. It has [its own repository](https://github.com/Prithwish21/subdio-lite). It is one 200 KB file that needs nothing else on the PC, and the two can be installed side by side.
 
 | | Subdio | Subdio Lite |
 | --- | --- | --- |
