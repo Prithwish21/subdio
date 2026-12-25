@@ -33,6 +33,9 @@ const root = document.documentElement;
 const frame = document.querySelector<HTMLElement>(".window")!;
 const find = <T extends HTMLElement = HTMLElement>(name: string) => frame.querySelector<T>(`[data-is=${name}]`)!;
 const sky = new Sky(frame.querySelector("canvas")!, () => {});
+/* A phone draws half as many pictures a second, which saves its battery. */
+const small = matchMedia("(pointer: coarse), (max-width: 880px)").matches;
+if (small) sky.setMotion("normal");
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /* ---- The app's rules, as in weather.rs ---- */
@@ -271,6 +274,100 @@ setInterval(() => {
   if (live && live.now - live.at + (performance.now() - received) / 1000 > 16 * 60 && !frame.classList.contains("asleep")) void ask();
   else tell();
 }, 60_000);
+/* ---- The simulated windows ---- */
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+/** Lets a number run to its new value. */
+function count(where: Element, to: number, digits: number, from = Number(where.textContent), ms = 900): void {
+  if (calm.matches || from === to) return void (where.textContent = to.toFixed(digits));
+  const mine = String(performance.now()), begin = performance.now();
+  (where as HTMLElement).dataset.run = mine;
+  const step = (now: number) => {
+    if ((where as HTMLElement).dataset.run !== mine) return;
+    const part = Math.min(1, Math.max(0, (now - begin) / ms));
+    where.textContent = (from + (to - from) * (1 - (1 - part) ** 4)).toFixed(digits);
+    if (part < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+const deck = document.querySelector<HTMLElement>(".deck")!, dots = document.querySelector(".dots")!.children;
+interface Simulated { sky: Sky; seen: number; sway(): void; wake(): void }
+const simulated = new Map<Element, Simulated>();
+
+/** Made only once somebody comes near, so that the page itself opens as fast as before. */
+function simulate(box: HTMLElement): Simulated {
+  const { sky: name, rain, wind, from } = box.dataset, sky = new Sky(box.querySelector("canvas")!, () => {});
+  const show = (part: number) => {
+    const falls = Number(rain) * part, blows = Number(wind) * part;
+    sky.show(name as Condition, falls, blows, Number(from));
+    count(box.querySelector(".rain")!, falls, 2);
+    count(box.querySelector(".wind")!, blows * 3.6, 0);
+    const detail = box.querySelector(".alert span");
+    if (detail && Number(rain)) count(detail, falls, 2);
+    else if (detail && name === "windy") count(detail, blows * 3.6, 0);
+  };
+  sky.setMotion("normal");
+  sky.setPace("off");
+  sky.setInk(getComputedStyle(box).getPropertyValue("--ink").trim());
+  box.querySelector(".icon")!.innerHTML = iconFor(name as Look, Date.now() / 1000);
+  show(1);
+  const temperature = box.querySelector(".temperature span")!, warmth = Number(temperature.textContent);
+  const wake = () => {
+    if (!box.classList.contains("awake")) count(temperature, warmth, 1, warmth - 9, 1400);
+    box.classList.add("awake");
+  };
+  box.addEventListener("click", () => sky.stir());
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    box.addEventListener("pointerenter", () => (box.classList.add("held"), sky.stir()));
+    box.addEventListener("pointermove", ({ clientX, clientY }) => {
+      const { left, top, width, height } = box.getBoundingClientRect(), x = (clientX - left) / width, y = (clientY - top) / height;
+      const now: Record<string, string> = { "--x": `${x * 100}%`, "--y": `${y * 100}%`, ...(!calm.matches && { "--rx": `${(0.5 - y) * 7}deg`, "--ry": `${(x - 0.5) * 7}deg` }) };
+      for (const [property, value] of Object.entries(now)) box.style.setProperty(property, value);
+      sky.lookTowards(x * 2 - 1, y * 2 - 1);
+    }, { passive: true });
+    box.addEventListener("pointerleave", () => {
+      box.classList.remove("held");
+      box.style.removeProperty("--rx");
+      box.style.removeProperty("--ry");
+      sky.lookTowards(0, 0);
+    });
+  }
+  return { sky, seen: 0, wake, sway: () => show(0.85 + Math.random() * 0.3) };
+}
+const near = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue;
+    near.unobserve(target);
+    simulated.set(target, simulate(target as HTMLElement));
+    seen.observe(target);
+  }
+}, { rootMargin: "300px" });
+/* Only a window that is mostly in sight moves. One at the edge stands still. */
+const seen = new IntersectionObserver((entries) => {
+  for (const { target, intersectionRatio: ratio } of entries) {
+    const one = simulated.get(target)!;
+    if (ratio > 0.55 && one.seen <= 0.55 && small) one.sky.stir();
+    one.seen = ratio;
+    if (ratio > (small ? 0 : 0.15)) target.classList.add("risen");
+    if (ratio > 0.35) one.wake();
+    one.sky.setPace(ratio > 0.55 ? "run" : ratio > 0 ? "rest" : "off");
+  }
+}, { threshold: [0, 0.01, 0.16, 0.36, 0.55, 0.56] });
+for (const box of deck.children) near.observe(box);
+/* Real rain and wind are never quite steady. */
+setInterval(() => {
+  if (!document.hidden) for (const one of simulated.values()) if (one.seen > 0.55) one.sway();
+}, 4000);
+let turning = 0;
+deck.addEventListener("scroll", () => {
+  turning ||= requestAnimationFrame(() => {
+    turning = 0;
+    const room = deck.scrollWidth - deck.clientWidth, here = room > 0 ? Math.round((deck.scrollLeft / room) * (dots.length - 1)) : 0;
+    [...dots].forEach((dot, i) => dot.classList.toggle("on", i === here));
+  });
+}, { passive: true });
+
 /* Out of sight it costs nothing. */
 new IntersectionObserver(([entry]) => sky.setPace(entry!.isIntersecting && !frame.classList.contains("asleep") ? "run" : "off")).observe(frame);
 if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
