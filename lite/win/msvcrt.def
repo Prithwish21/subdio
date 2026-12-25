@@ -1,0 +1,15 @@
+LIBRARY msvcrt.dll
+EXPORTS
+memcpy
+memmove
+memset
+memcmp
+strlen
+acos
+asin
+atan2
+cos
+exp
+floor
+log
+sin

@@ -1,0 +1,22 @@
+LIBRARY gdi32.dll
+EXPORTS
+BitBlt@36
+CreateCompatibleDC@4
+CreateDIBSection@24
+CreateFontIndirectW@4
+CreateSolidBrush@4
+DeleteDC@4
+DeleteObject@4
+GdiFlush@0
+GetDeviceCaps@8
+GetTextExtentExPointW@28
+GetTextExtentPoint32W@16
+GetTextFaceW@12
+SelectObject@8
+SetBkColor@8
+SetBkMode@8
+SetTextAlign@8
+SetTextCharacterExtra@8
+SetTextColor@8
+SetViewportOrgEx@16
+TextOutW@20
