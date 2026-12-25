@@ -50,6 +50,10 @@ jobs:
       - name: Try the setup files
         timeout-minutes: 6
         run: |
+          Add-Type -Namespace Windows -Name Desk -MemberDefinition @'
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(IntPtr kind, string title);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+          '@
           foreach ($name in "Subdio", "Subdio Lite") {
             $file = $name.Replace(" ", "_")
             $exe = $name.ToLower().Replace(" ", "-") + ".exe"
@@ -57,15 +61,15 @@ jobs:
             Start-Process "setup\build\${file}_setup.exe" "/S /D=$to" -Wait
             if (!(Test-Path "$to\$exe")) { throw "$name wasn't installed" }
             $run = Start-Process "$to\$exe" -PassThru
-            for ($i = 0; $i -lt 60; $i++) {
+            $seconds = 0
+            while (![Windows.Desk]::IsWindowVisible([Windows.Desk]::FindWindowW([IntPtr]::Zero, $name))) {
+              if ($run.HasExited) { throw "$name ended by itself with $($run.ExitCode)" }
+              if (++$seconds -gt 60) { throw "$name didn't show its window" }
               Start-Sleep 1
-              $run.Refresh()
-              if ($run.HasExited -or $run.MainWindowTitle) { break }
             }
-            if ($run.HasExited -or $run.MainWindowTitle -ne $name) { throw "$name didn't open: '$($run.MainWindowTitle)'" }
             Start-Process "$to\uninstall.exe" "/S _?=$to" -Wait
             if (!$run.HasExited -or (Test-Path "$to\$exe")) { throw "$name wasn't removed" }
-            "$name was installed, opened after $($i + 1) s and removed"
+            "$name was installed, showed its window after $seconds s and was removed"
           }
       - name: Publish
         env:
