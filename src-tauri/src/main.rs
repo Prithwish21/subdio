@@ -134,6 +134,7 @@ enum Link {
     Dashboard,
     MapCredits,
     CloudCredits,
+    Website,
 }
 
 #[tauri::command]
@@ -142,6 +143,7 @@ fn open_link(link: Link) {
         Link::Dashboard => "https://www.weatherunion.com/dashboard/",
         Link::MapCredits => "https://www.openstreetmap.org/copyright",
         Link::CloudCredits => "https://open-meteo.com/",
+        Link::Website => "https://subdio.gt.tc/",
     };
     if let Err(e) = std::process::Command::new("explorer.exe").arg(url).spawn() {
         eprintln!("could not open the browser: {e}");

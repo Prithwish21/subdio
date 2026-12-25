@@ -378,6 +378,7 @@ function onPick(point: Point | null): void {
 $("#map-in").addEventListener("click", () => map?.zoomBy(1));
 $("#map-out").addEventListener("click", () => map?.zoomBy(-1));
 $("#map-credits").addEventListener("click", () => void api.openLink("map_credits"));
+$("#website").addEventListener("click", () => void api.openLink("website"));
 $("#cloud-credits").addEventListener("click", () => void api.openLink("cloud_credits"));
 $("#map-use").addEventListener("click", async () => {
   if (!picked) return;

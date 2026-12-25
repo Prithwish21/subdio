@@ -21,6 +21,8 @@ const write = async (path, text) => {
 /* ---- What the pages say about the app ---- */
 
 const github = "https://github.com/Prithwish21/subdio";
+/* Where the website is. Search engines get this address. */
+const website = "https://subdio.gt.tc/";
 const list = (await read("../src/stations.txt")).split("\n");
 const stations = list.filter((line) => line.includes("|"));
 const kind = (name) => stations.filter((line) => line.trim().endsWith(`|${name}`)).length;
@@ -107,6 +109,19 @@ for (const [name, [, target]] of Object.entries({ ...made, ...copied, stations: 
 const shell = await read("shell.html");
 const menu = [["features", "Features"], ["lite", "Lite"], ["start", "Get started"], ["puzzle", "Puzzle"]];
 
+/** Tells search engines in their own words what this is. */
+const about = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", name: "Subdio", url: website },
+    {
+      "@type": "SoftwareApplication", name: "Subdio", url: website, applicationCategory: "WeatherApplication", operatingSystem: "Windows 10, Windows 11",
+      description: "A quiet weather app for Windows with live readings from ground stations across India.",
+      downloadUrl: facts.setup, sameAs: github, offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+    },
+  ],
+});
+
 /** One page: the text from "source" inside the frame that all of them share. */
 async function page(folder, source, title, description, { script, style } = {}) {
   const root = folder ? "../" : "./", dynamic = source.endsWith(".php");
@@ -118,11 +133,12 @@ async function page(folder, source, title, description, { script, style } = {}) 
     style && `<link rel="stylesheet" href="${root}${address[style]}">`,
     `<link rel="icon" href="${root}${address.icon}" type="image/svg+xml">`,
     `<link rel="apple-touch-icon" href="${root}${address.touchIcon}">`,
+    !folder && `<script type="application/ld+json">${about}</script>`,
     script && `<script src="${root}${address[script]}" defer></script>`,
     /* Gets the next page as soon as somebody reaches for its link. Not the puzzle: it would deal a new one. */
     !dynamic && `<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"*puzzle/*"}}]},"eagerness":"moderate"}]}</script>`,
   ].filter(Boolean).join("\n  ");
-  const values = { ...facts, root, title, description, links, head, icon: root + address.icon, site: root + address.site, stations: root + address.stations, name: folder || "home" };
+  const values = { ...facts, canonical: website + (folder && `${folder}/`), root, title, description, links, head, icon: root + address.icon, site: root + address.site, stations: root + address.stations, name: folder || "home" };
   /* The first page has its swatches next to the picture of the app. */
   values.themes = folder ? facts.swatches : "";
   const main = fill(text, values).trimEnd().replace(/\n(?=.)/g, "\n    ");
@@ -158,6 +174,9 @@ await Promise.all(troubles.map(([code, title, note]) => write(`${code}.html`, fi
 
 /* ---- Everything else goes along as it is ---- */
 
+const addresses = ["", ...menu.map(([to]) => `${to}/`), "privacy/"];
+await write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${addresses.map((to) => `  <url><loc>${website}${to}</loc></url>\n`).join("")}</urlset>\n`);
+await write("robots.txt", `User-agent: *\nDisallow: /weather.php\nDisallow: /puzzle/claim.php\n\nSitemap: ${website}sitemap.xml\n`);
 await cp(here(".htaccess"), out(".htaccess"));
 await cp(here("weather.php"), out("weather.php"));
 for (const name of ["lib.php", "claim.php", "skies.php", "data/.htaccess"]) await cp(here(`puzzle/${name}`), out(`puzzle/${name}`));

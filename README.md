@@ -2,6 +2,8 @@
 
 A quiet weather app for Windows. It shows live readings from ground stations across India, over a sky that moves with the real rain and wind.
 
+**[subdio.gt.tc](https://subdio.gt.tc/)** has the downloads, live weather to try, and a puzzle.
+
 The name comes from the Latin *sub dio*: under the open sky.
 
 ![Subdio in six themes](docs/screens.png)

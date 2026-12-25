@@ -92,7 +92,7 @@ export const api = {
   startsWithWindows: () => invoke<boolean>("starts_with_windows"),
   setStartsWithWindows: (enabled: boolean) => invoke<void>("set_starts_with_windows", { enabled }),
   setExtras: (extras: Extras) => invoke<void>("set_extras", { extras }),
-  openLink: (link: "dashboard" | "map_credits" | "cloud_credits") => invoke<void>("open_link", { link }),
+  openLink: (link: "dashboard" | "map_credits" | "cloud_credits" | "website") => invoke<void>("open_link", { link }),
   setTheme: (theme: Theme) => invoke<void>("set_theme", { theme }),
   setAlerts: (notifications: boolean, thresholds: Thresholds) =>
     invoke<Snapshot>("set_alerts", { notifications, thresholds }),
