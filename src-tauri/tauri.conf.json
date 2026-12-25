@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Subdio",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "identifier": "app.subdio.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -29,7 +29,7 @@
         "center": true,
         "backgroundColor": "#000000",
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-networking --disable-component-update --disk-cache-size=8388608",
-        "userAgent": "Subdio/0.3.1"
+        "userAgent": "Subdio/0.3.2"
       }
     ],
     "security": {

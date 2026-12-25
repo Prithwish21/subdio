@@ -19,7 +19,7 @@ static void widen(const char *text, wchar_t *to, int size) {
 
 /* In units of 1/96 inch. EDGE is the room for the shadow, all around the window. */
 enum { WIDE = 380, HIGH = 512, EDGE = 28, SIDE = 28, HORIZON = 250, OPTION_AT = 404, BUTTON_AT = 440, CORNER = 12 };
-enum { GROUND = 0x20205a, INK = 0xecebff, MUTED = 0xaeade0 };
+enum { GROUND = 0x161618, INK = 0xf2f2f4, MUTED = 0xa6a6ac };
 enum { NOWHERE, BUTTON, OPTION, CLOSE };
 enum { WM_PAGE = WM_APP + 1, WM_PERCENT, WM_LEAVE };
 
@@ -95,11 +95,11 @@ static void disc(float cy, float r, uint32_t colour) {
 
 /* The colours of the icon: rings around the sun, and a sky that gets lighter as it rises. */
 static void draw_sky(void) {
-    static const struct { short r; uint32_t colour; } rings[] = { { 234, 0x4b3f97 }, { 174, 0xf6ccd6 }, { 117, 0xf6b11f }, { 63, 0xffffff } };
+    static const struct { short r; uint32_t colour; } rings[] = { { 234, 0x29292c }, { 174, 0x404044 }, { 117, 0x66666b }, { 63, 0xb4b4ba } };
     float rise = ((float)sky_from + (float)(sky_to - sky_from) * percent.at / 100) / 100 - (1 - dawn.at) * 0.3f;
     int light = (int)(rise * 256), last = px(HORIZON), right = px(WIDE);
     light = light < 0 ? 0 : light > 256 ? 256 : light;
-    uint32_t top = mix(0x0f0f33, 0x1d1d55, light), low = mix(0x1b1b52, 0x2f2f84, light);
+    uint32_t top = mix(0x080809, 0x0f0f10, light), low = mix(0x0e0e10, 0x19191b, light);
     for (int y = 0; y < last; y++) {
         uint32_t colour = mix(top, low, y * 256 / last), *p = canvas.pixels + (y - canvas.top) * canvas.width - canvas.left;
         for (int x = 0; x < right; x++) p[x] = colour;

@@ -1,6 +1,6 @@
 // Draws Subdio's icon in every size: `node setup/icon.mjs`. It uses Microsoft Edge to draw.
 //
-// The picture is the dome of the sky over the horizon, in the colours of the app's themes.
+// The picture is the dome of the sky over the horizon, in black and greys.
 // Every size gets its own drawing: the horizon sits on a whole pixel, and small ones have
 // fewer rings, so that the icon stays clear by the clock.
 
@@ -15,9 +15,9 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 function draw(size, round = true) {
   const y = (Math.round(size * 0.71) * 256) / size;
   const rings = size > 40
-    ? [[172, "#4b3f97"], [128, "#f6ccd6"], [86, "#f6b11f"], [46, "#fff"]]
-    : [[138, "#f6ccd6"], [98, "#f6b11f"], [54, "#fff"]];
-  const [top, low, ground] = size > 40 ? ["#1d1d55", "#2b2b7a", "#3a3a96"] : ["#24246a", "#2b2b7a", "#4444a8"];
+    ? [[172, "#29292c"], [128, "#404044"], [86, "#66666b"], [46, "#b4b4ba"]]
+    : [[138, "#434347"], [98, "#717177"], [54, "#c6c6cb"]];
+  const [top, low, ground] = size > 40 ? ["#0f0f10", "#19191b", "#222225"] : ["#161618", "#1c1c1e", "#2c2c2f"];
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 256 256">
   <clipPath id="tile"><rect width="256" height="256" rx="${round ? 58 : 0}"/></clipPath>
   <clipPath id="sky"><path d="M0 0h256v${y}H0z"/></clipPath>
@@ -98,5 +98,6 @@ for (const s of [16, 20, 24]) save(`src-tauri/icons/tray-${s}.png`, all[s].png);
 /* The window shows the first one, so that is a size that scales down well. */
 save("src-tauri/icons/icon.ico", ico([48, 16, 20, 24, 32, 40, 64, 256].map((s) => all[s])));
 save("lite/app.ico", ico([16, 20, 24, 32, 48].map((s) => all[s])));
-save("website/assets/icon.svg", draw(256));
+/* The website shows it next to the name, so it gets the drawing for small sizes. */
+save("website/assets/icon.svg", draw(32));
 save("website/assets/icon-180.png", touch.png);

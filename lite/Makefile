@@ -6,7 +6,7 @@
 
 SHELL := cmd.exe
 CC := gcc
-VERSION := 0.3.1
+VERSION := 0.3.2
 
 # A Pentium is enough. Nothing newer is used, not even where it would be there.
 TARGET := -m32 -march=i586 -mtune=generic -Os

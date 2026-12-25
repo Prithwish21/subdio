@@ -15,5 +15,9 @@ ErrorDocument 503 /503.html
     <FilesMatch "\.(css|js|svg|png)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
+    # Pages are checked for changes on every visit. Some hosts keep them for a month otherwise.
+    <FilesMatch "\.html$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
     Header set X-Content-Type-Options "nosniff"
 </IfModule>
