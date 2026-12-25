@@ -6,4 +6,7 @@ return [
     'keys' => [
         'PASTE YOUR KEY HERE',
     ],
+    /* The live weather on the first page uses the first key above. To use another one
+       for it, take away the two slashes and put it here. */
+    // 'weather' => 'ANOTHER KEY',
 ];

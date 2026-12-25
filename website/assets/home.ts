@@ -1,60 +1,215 @@
-/* The app's window on the first page: its real sky, with its own sample weather for each theme. */
+/* The app's window on the first page. It shows live weather and can be used like the app.
+   Without a server or a key it shows the app's own sample weather instead. */
 
-import type { Condition } from "../../src/bridge";
-import { iconFor } from "../../src/icons";
+import type { Condition, Reading } from "../../src/bridge";
+import { iconFor, type Look } from "../../src/icons";
 import { Sky } from "../../src/particles";
+import { attachFinder } from "./finder";
 
-interface Scene {
-  condition: Condition;
-  label: string;
-  temperature: number;
-  humidity: number;
-  /** In m/s, and where it comes from in degrees. */
-  wind: [speed: number, from: number];
-  /** In mm/min, and in mm today. */
-  rain: [now: number, today: number];
-  alert?: [title: string, detail: string];
+type Measured = Pick<Reading, "temperature" | "humidity" | "wind_speed" | "wind_direction" | "rain_intensity" | "rain_accumulation">;
+interface Answer {
+  problem: string | null;
+  at: number;
+  /** The server's clock, because the visitor's may be wrong. */
+  now: number;
+  reading: Measured | null;
+  history: [at: number, temperature: number | null, rain: number | null][];
 }
 
-const SCENES: Record<string, Scene> = {
-  black: { condition: "clear_day", label: "Clear", temperature: 27.4, humidity: 48, wind: [2.1, 140], rain: [0, 0] },
-  white: { condition: "rain", label: "Rain", temperature: 24.6, humidity: 88, wind: [3.8, 200], rain: [0.12, 6.4], alert: ["Rain starting", "0.12 mm/min"] },
-  monsoon: { condition: "heavy_rain", label: "Heavy rain", temperature: 23.1, humidity: 96, wind: [6.5, 215], rain: [0.62, 41.8], alert: ["Heavy rain", "0.62 mm/min"] },
-  indigo: { condition: "clear_night", label: "Clear night", temperature: 19.2, humidity: 61, wind: [1.2, 20], rain: [0, 0] },
-  marigold: { condition: "clear_day", label: "Clear", temperature: 41.7, humidity: 22, wind: [3, 300], rain: [0, 0], alert: ["Extreme heat", "41.7 °C"] },
-  lotus: { condition: "windy", label: "Windy", temperature: 25.8, humidity: 55, wind: [12.4, 285], rain: [0, 0], alert: ["High wind", "45 km/h"] },
+const sample = (temperature: number, humidity: number, wind_speed: number, wind_direction: number, rain_intensity = 0, rain_accumulation = 0): Measured =>
+  ({ temperature, humidity, wind_speed, wind_direction, rain_intensity, rain_accumulation });
+const SAMPLES: Record<string, [Condition, Measured]> = {
+  black: ["clear_day", sample(27.4, 48, 2.1, 140)],
+  white: ["rain", sample(24.6, 88, 3.8, 200, 0.12, 6.4)],
+  monsoon: ["heavy_rain", sample(23.1, 96, 6.5, 215, 0.62, 41.8)],
+  indigo: ["clear_night", sample(19.2, 61, 1.2, 20)],
+  marigold: ["clear_day", sample(41.7, 22, 3, 300)],
+  lotus: ["windy", sample(25.8, 55, 12.4, 285)],
 };
 
 const root = document.documentElement;
 const frame = document.querySelector<HTMLElement>(".window")!;
-const find = (name: string) => frame.querySelector<HTMLElement>(`[data-is=${name}]`)!;
+const find = <T extends HTMLElement = HTMLElement>(name: string) => frame.querySelector<T>(`[data-is=${name}]`)!;
 const sky = new Sky(frame.querySelector("canvas")!, () => {});
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-function show(): void {
-  const { condition, label, temperature, humidity, wind, rain, alert } = SCENES[root.dataset.theme!]!;
-  const text: Record<string, string> = {
-    temperature: temperature.toFixed(1), label, humidity: String(humidity), wind: (wind[0] * 3.6).toFixed(0), rain: rain[0].toFixed(2), today: rain[1].toFixed(1),
-  };
-  for (const [name, value] of Object.entries(text)) find(name).textContent = value;
-  find("icon").innerHTML = iconFor(condition, Date.now() / 1000);
-  find("compass").style.transform = `rotate(${wind[1] + 180}deg)`;
-  find("alert").hidden = !alert;
-  if (alert) find("alert").replaceChildren(Object.assign(document.createElement("b"), { textContent: alert[0] }), alert[1]);
-  frame.ariaLabel = `The Subdio window with sample weather: ${label}, ${temperature} degrees`;
-  sky.setInk(getComputedStyle(root).getPropertyValue("--ink").trim());
-  sky.show(condition, rain[0], wind[0], wind[1]);
+/* ---- The app's rules, as in weather.rs ---- */
+
+function conditionOf(r: Measured, at: number): Condition {
+  const rain = r.rain_intensity ?? 0, hour = Math.floor((at + 19_800) / 3600) % 24;
+  if (rain > 0.25) return "heavy_rain";
+  if (rain > 0) return "rain";
+  if ((r.wind_speed ?? 0) >= 8) return "windy";
+  if ((r.humidity ?? 0) >= 85) return "humid_haze";
+  return hour >= 6 && hour < 18 ? "clear_day" : "clear_night";
+}
+const LABELS: Record<Condition, string> = { heavy_rain: "Heavy rain", rain: "Rain", windy: "Windy", humid_haze: "Humid haze", clear_day: "Clear", clear_night: "Clear night" };
+
+function alertOf({ rain_intensity: rain, temperature, wind_speed: wind }: Measured): [title: string, detail: string] | null {
+  if (rain !== null && rain > 0.05) return [rain > 0.25 ? "Heavy rain" : "Rain starting", `${rain.toFixed(2)} mm/min`];
+  if (temperature !== null && temperature >= 38) return ["Extreme heat", `${temperature.toFixed(1)} °C`];
+  if (temperature !== null && temperature <= 8) return ["Cold wave", `${temperature.toFixed(1)} °C`];
+  if (wind !== null && wind >= 10) return ["High wind", `${(wind * 3.6).toFixed(0)} km/h`];
+  return null;
 }
 
+/* ---- What the window shows ---- */
+
+let place = { id: "ZWL006995", name: "Bandra West" };
+let live: Answer | null = null, received = 0, note = "";
+
+const number = (value: number | null, digits: number) => (value === null ? "—" : value.toFixed(digits));
+
+function draw(reading: Measured, condition: Condition, at: number): void {
+  const gauge = reading.temperature === null, dry = reading.humidity === null && condition.startsWith("clear"), look: Look = dry ? "dry" : condition;
+  const { wind_speed: wind, wind_direction: from } = reading, alert = alertOf(reading);
+  const text: Record<string, string> = {
+    temperature: number(gauge ? reading.rain_accumulation : reading.temperature, 1), unit: gauge ? "mm today" : "°", label: dry ? "No rain" : LABELS[condition],
+    humidity: number(reading.humidity, 0), wind: number(wind === null ? null : wind * 3.6, 0), rain: number(reading.rain_intensity, 2), today: number(reading.rain_accumulation, 1),
+  };
+  for (const [name, value] of Object.entries(text)) find(name).textContent = value;
+  find("unit").classList.toggle("small", gauge);
+  find("icon").innerHTML = iconFor(look, at);
+  find("compass").toggleAttribute("hidden", wind === null || from === null);
+  find("compass").style.transform = `rotate(${(from ?? 0) + 180}deg)`;
+  find("alert").hidden = !alert;
+  if (alert) find("alert").replaceChildren(Object.assign(document.createElement("b"), { textContent: alert[0] }), alert[1]);
+  sky.show(condition, reading.rain_intensity ?? 0, wind ?? 0, from ?? 0);
+}
+
+/** One bar for each half hour of the last day. Where nothing was measured, only a stub stands. */
+const made_up = find("bars").innerHTML;
+function drawDay({ history, now }: Answer): void {
+  const slots: ([number | null, boolean] | undefined)[] = Array(48).fill(undefined);
+  for (const [at, temperature, rain] of history) {
+    const slot = 47 - Math.floor((now - at) / 1800);
+    if (slot >= 0) slots[slot] = [temperature, (rain ?? 0) > 0 || Boolean(slots[slot]?.[1])];
+  }
+  const known = slots.flatMap((slot) => slot?.[0] ?? []), low = Math.min(...known), span = Math.max(4, Math.max(...known) - low);
+  find("bars").replaceChildren(
+    ...slots.map((slot, i) => {
+      const bar = document.createElement("i");
+      bar.style.setProperty("--i", String(i));
+      bar.style.setProperty("--h", (!slot ? 0.07 : slot[0] === null ? 0.3 : 0.4 + (0.6 * (slot[0] - low)) / span).toFixed(3));
+      if (slot?.[1]) bar.className = "wet";
+      return bar;
+    }),
+  );
+}
+
+function show(): void {
+  sky.setInk(getComputedStyle(root).getPropertyValue("--ink").trim());
+  if (live?.reading) draw(live.reading, conditionOf(live.reading, live.at), live.at);
+  else {
+    const [condition, reading] = SAMPLES[root.dataset.theme!]!;
+    draw(reading, condition, Date.now() / 1000);
+  }
+  tell();
+}
+
+function tell(): void {
+  const age = live ? live.now - live.at + (performance.now() - received) / 1000 : 0;
+  const ago = age < 60 ? "just now" : age < 3600 ? `${Math.floor(age / 60)} min ago` : `${Math.floor(age / 3600)} h ago`;
+  find("status").replaceChildren(...(live?.reading ? [Object.assign(document.createElement("b"), { textContent: "Live" }), ` Updated ${ago}`] : [note || "Sample data"]));
+}
+
+/* ---- Asking ---- */
+
+const PROBLEMS: Record<string, string> = { unsupported: "No station here any more", unavailable: "This station isn't answering", busy: "Enough live weather for today" };
+let asked = 0;
+
+async function ask(next = place): Promise<void> {
+  const mine = ++asked, moved = next.id !== place.id || !frame.classList.contains("ready");
+  if (moved) frame.classList.remove("ready");
+  find("refresh").classList.add("busy");
+  let answer: Answer | null = null;
+  try {
+    if (location.protocol === "file:") throw 0;
+    const [reply] = await Promise.all([fetch(`${frame.dataset.weather}?id=${next.id}`, { signal: AbortSignal.timeout(15_000) }), wait(moved ? 300 : 700)]);
+    answer = await reply.json();
+  } catch { /* Then there is sample weather. */ }
+  if (mine !== asked) return;
+  find("refresh").classList.remove("busy");
+  const same = next.id === place.id;
+  place = next;
+  find("name").textContent = place.name;
+  if (answer?.reading) {
+    live = answer, received = performance.now(), note = "";
+    drawDay(answer);
+  } else if (!same || !live) {
+    live = null;
+    note = answer?.problem && PROBLEMS[answer.problem] ? `${PROBLEMS[answer.problem]}. Sample data` : "";
+    find("bars").innerHTML = made_up;
+  }
+  show();
+  frame.classList.add("ready");
+}
+
+/* ---- Using it like the app ---- */
+
+const search = find("search"), input = search.querySelector("input")!, hint = search.querySelector("p")!;
+const suggestions = attachFinder({
+  input, list: search.querySelector("ul")!, nothing: "No station by that name",
+  say: (text) => { hint.textContent = text; },
+  choose: ({ title, stations }) => {
+    const next = { id: stations[0]!.id, name: title };
+    try { localStorage.setItem("place", JSON.stringify(next)); } catch { /* Then only this visit has it. */ }
+    toggle(false);
+    void ask(next);
+  },
+});
+function toggle(open: boolean): void {
+  search.classList.toggle("open", open);
+  search.inert = !open;
+  find("place").ariaExpanded = String(open);
+  input.value = hint.textContent = "";
+  suggestions.clear();
+  if (open) input.focus({ preventScroll: true });
+}
+find("place").addEventListener("click", () => toggle(!search.classList.contains("open")));
+frame.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !search.classList.contains("open")) return;
+  toggle(false);
+  find("place").focus();
+});
+find("refresh").addEventListener("click", () => void ask());
+find("theme").addEventListener("click", () => document.getElementById("theme")!.click());
+
+const wake = document.querySelector<HTMLButtonElement>(".wake")!;
+function sleep(asleep: boolean): void {
+  toggle(false);
+  frame.classList.toggle("asleep", asleep);
+  frame.inert = asleep;
+  wake.hidden = !asleep;
+  sky.setPace(asleep ? "off" : "run");
+  (asleep ? wake : find("place")).focus({ preventScroll: true });
+}
+find("close").addEventListener("click", () => sleep(true));
+wake.addEventListener("click", () => sleep(false));
+
+/* ---- Start ---- */
+
 const hour = new Date().getHours();
-find("greeting").textContent = `${hour < 5 || hour > 22 ? "Up late" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}, Alex`;
+find("greeting").textContent = hour < 5 || hour > 22 ? "Up late" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 find("times").replaceChildren(
   ...[24, 18, 12, 6].map((ago) => new Date(Date.now() - ago * 3_600_000).toLocaleTimeString([], { hour: "numeric" })).concat("Now").map((text) => Object.assign(document.createElement("span"), { textContent: text })),
 );
-show();
-frame.classList.add("ready");
+try {
+  const { id, name } = JSON.parse(localStorage.getItem("place") ?? "{}");
+  if (/^ZWL\d{6}$/.test(id) && typeof name === "string") place = { id, name };
+} catch { /* Nothing saved. */ }
+find("name").textContent = place.name;
+search.inert = true;
+void ask();
 addEventListener("theme", show);
+/* A page that stays open keeps up, but only while somebody can see it. */
+setInterval(() => {
+  if (document.hidden) return;
+  if (live && live.now - live.at + (performance.now() - received) / 1000 > 16 * 60 && !frame.classList.contains("asleep")) void ask();
+  else tell();
+}, 60_000);
 /* Out of sight it costs nothing. */
-new IntersectionObserver(([entry]) => sky.setPace(entry!.isIntersecting ? "run" : "off")).observe(frame);
+new IntersectionObserver(([entry]) => sky.setPace(entry!.isIntersecting && !frame.classList.contains("asleep") ? "run" : "off")).observe(frame);
 if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
   addEventListener("pointermove", (event) => sky.lookTowards((event.clientX / innerWidth) * 2 - 1, (event.clientY / innerHeight) * 2 - 1), { passive: true });
 }

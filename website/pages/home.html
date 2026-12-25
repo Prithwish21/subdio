@@ -11,16 +11,21 @@
   </div>
   <div class="stage">
     <div class="frame">
-      <div class="window" role="img" aria-label="The Subdio window with sample weather">
+      <div class="window" role="group" aria-label="Subdio with live weather" data-weather="{{root}}weather.php">
         <canvas></canvas>
         <div class="bar">
-          <b>Bandra West <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></b>
-          <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="solid"/></svg><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></span>
+          <button data-is="place" title="Choose a place" aria-expanded="false"><span data-is="name">Bandra West</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+          <span><button data-is="theme" title="Light or dark" aria-label="Light or dark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="solid"/></svg></button><button data-is="close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></span>
+        </div>
+        <div class="search" data-is="search">
+          <input type="text" role="combobox" aria-label="City or area" aria-expanded="false" aria-controls="places" aria-autocomplete="list" placeholder="City or area" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" data-list="{{stations}}">
+          <ul id="places" role="listbox" aria-label="Places"></ul>
+          <p role="status"></p>
         </div>
         <div class="now">
           <div class="icon" data-is="icon"></div>
           <p class="greeting" data-is="greeting"></p>
-          <p class="temperature"><span data-is="temperature">27.4</span><i>°</i></p>
+          <p class="temperature"><span data-is="temperature">27.4</span><i data-is="unit">°</i></p>
           <p class="label" data-is="label">Clear</p>
         </div>
         <p class="alert" data-is="alert" hidden></p>
@@ -29,13 +34,14 @@
           <div><dt>Wind</dt><dd><span data-is="wind">8</span><small>km/h</small><svg viewBox="0 0 24 24" data-is="compass"><path d="M12 20V4M6.5 9.5 12 4l5.5 5.5"/></svg></dd></div>
           <div><dt>Rain</dt><dd><span data-is="rain">0.00</span><small>mm/min</small></dd><dd class="sub"><span data-is="today">0.0</span> mm today</dd></div>
         </dl>
-        <div class="bars">{{bars}}</div>
+        <div class="bars" data-is="bars" aria-hidden="true">{{bars}}</div>
         <div class="times" data-is="times"><span>Now</span></div>
-        <p class="foot">Sample data <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></p>
+        <div class="foot"><span data-is="status">Sample data</span><button data-is="refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></button></div>
       </div>
+      <button class="wake" hidden>Open Subdio</button>
     </div>
     {{swatches}}
-    <p class="fine">It comes in six themes. Try them.</p>
+    <p class="fine">Try it here: choose a place or one of the six themes.</p>
   </div>
 </section>
 

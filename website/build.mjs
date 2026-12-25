@@ -159,5 +159,6 @@ await Promise.all(troubles.map(([code, title, note]) => write(`${code}.html`, fi
 /* ---- Everything else goes along as it is ---- */
 
 await cp(here(".htaccess"), out(".htaccess"));
+await cp(here("weather.php"), out("weather.php"));
 for (const name of ["lib.php", "claim.php", "skies.php", "data/.htaccess"]) await cp(here(`puzzle/${name}`), out(`puzzle/${name}`));
 await cp(here(existsSync(here("puzzle/config.php")) ? "puzzle/config.php" : "puzzle/config.example.php"), out("puzzle/config.php"));

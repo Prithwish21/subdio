@@ -118,7 +118,7 @@ nav a[aria-current] { color: var(--text); }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; }
 
 /* The app's own window, at the size it has on the screen. */
-.frame { width: 100%; max-width: 380px; min-height: 0; aspect-ratio: 380 / 520; }
+.frame { position: relative; width: 100%; max-width: 380px; min-height: 0; aspect-ratio: 380 / 520; }
 .window {
   position: relative; display: flex; flex-direction: column; width: 380px; height: 520px; padding: 0 22px 8px; overflow: hidden; border-radius: 12px;
   transform-origin: 0 0; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 30px 60px -30px rgba(0, 0, 0, 0.45); font-size: 13px; line-height: 1.45;
@@ -128,9 +128,30 @@ nav a[aria-current] { color: var(--text); }
 .window canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .window > :not(canvas) { position: relative; }
 .window .bar { display: flex; align-items: center; justify-content: space-between; height: 52px; margin: 0 -12px 0 0; font-weight: 500; }
-.window .bar svg { width: 17px; margin: 0 7px; color: var(--muted); }
-.window .bar b { display: flex; align-items: center; font-weight: 500; }
-.window .bar b svg { width: 13px; margin: 0 0 0 6px; }
+.window .bar { position: relative; z-index: 2; }
+.window .bar > span { display: flex; }
+.window .bar button { display: flex; align-items: center; min-width: 34px; height: 40px; justify-content: center; border-radius: 8px; transition: background-color 200ms var(--ease); }
+.window .bar svg { width: 17px; color: var(--muted); }
+.window .bar > button { max-width: 250px; margin-left: -10px; padding: 0 10px; font-weight: 500; }
+.window .bar > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.window .bar > button svg { flex: none; width: 13px; margin-left: 6px; transition: transform 300ms var(--ease); }
+.window .bar > button[aria-expanded="true"] svg { transform: rotate(90deg); }
+/* The search lies over the weather, like in the app. */
+.window .search { position: absolute; z-index: 1; inset: 0; padding: 66px 22px 14px; background: var(--bg); opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity 240ms var(--ease), transform 300ms var(--ease); }
+.window .search.open { opacity: 1; transform: none; pointer-events: auto; }
+.window .search input { width: 100%; padding: 6px 0 10px; border: 0; border-bottom: 1px solid rgba(var(--ink), 0.28); border-radius: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 22px; font-weight: 300; }
+.window .search input:focus { border-color: var(--text); }
+.window .search input::placeholder { color: rgba(var(--ink), 0.5); }
+.window .search ul { margin: 10px -12px 0; padding: 0; list-style: none; }
+.window .search li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 12px; border-radius: 10px; font-size: 15px; cursor: pointer; }
+.window .search li[aria-selected="true"] { background: rgba(var(--ink), 0.09); }
+.window .search li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.window .search :is(small, p) { flex: none; color: var(--muted); font-size: 12px; }
+.window .search p { margin-top: 10px; font-size: 13px; }
+/* Closed, it only leaves the button that opens it again. */
+.window { transition: opacity 300ms var(--ease), scale 300ms var(--ease); }
+.window.asleep { opacity: 0; scale: 0.97; }
+.wake { position: absolute; inset: 0; width: max-content; height: 48px; margin: auto; padding: 0 24px; border: 1px solid rgba(var(--ink), 0.28); border-radius: 99px; font-weight: 500; }
 .window .now { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .window .icon { position: absolute; top: -4px; right: -4px; width: 96px; height: 96px; }
 .window .icon svg { display: block; width: 96px; height: 96px; overflow: visible; stroke-width: 0.375; }
@@ -138,13 +159,18 @@ nav a[aria-current] { color: var(--text); }
 .window .temperature { display: flex; margin: 4px 0 0 -5px; line-height: 1; font-weight: 200; }
 .window .temperature span { font-size: 104px; letter-spacing: -0.045em; }
 .window .temperature i { margin: 12px 0 0 6px; font-size: 40px; font-style: normal; }
+.window .temperature i.small { align-self: flex-end; margin: 0 0 14px 10px; color: var(--muted); font-size: 16px; font-weight: 400; }
 .window .label { margin-top: 8px; font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
 .window .alert { margin-bottom: 12px; }
 .window .foot { display: flex; align-items: center; justify-content: space-between; height: 38px; color: var(--muted); font-size: 12px; }
+.window .foot b { font-weight: 500; color: var(--text); }
+.window .foot button { display: grid; place-items: center; width: 38px; height: 38px; margin-right: -10px; border-radius: 8px; }
 .window .foot svg { width: 17px; }
+.window .foot .busy svg { animation: turn 700ms linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
 .window :is(.now, .alert, .metrics) { transition: opacity 600ms var(--ease); }
 /* Fades in once the script has chosen the weather for the theme. */
-@media (scripting: enabled) { .window:not(.ready) :is(.now, .alert) { opacity: 0; } }
+@media (scripting: enabled) { .window:not(.ready) :is(.now, .alert, .metrics) { opacity: 0; } }
 
 .alert { display: flex; justify-content: space-between; gap: 12px; padding: 9px 16px; border-radius: 99px; background: var(--text); color: var(--bg); font-size: 13px; line-height: 1.45; }
 .alert b { font-weight: 600; }
@@ -298,6 +324,7 @@ footer .links a { padding: 10px 0; }
   a:hover { text-decoration-color: currentColor; }
   nav a:hover { color: var(--text); }
   .icon-button:hover { color: var(--text); background: rgba(var(--ink), 0.08); }
+  .window .bar button:hover, .window .foot button:hover { background: rgba(var(--ink), 0.08); }
   .button:hover, .chip:hover { border-color: var(--text); }
   .button.primary:hover { opacity: 0.86; }
   .swatch:hover { transform: scale(1.08); }

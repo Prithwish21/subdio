@@ -4,7 +4,7 @@ Six pages about the app, four for when something goes wrong, and a puzzle whose 
 weather key. It uses the app's own sky, icons and place search, so it always looks like the app.
 
 It is made for free hosting such as InfinityFree: plain files, and PHP 7.4 or newer for the puzzle
-only. There is no database. The first page takes about 45 kB, and nothing is loaded from elsewhere.
+and the live weather. There is no database. The first page takes about 45 kB, and nothing is loaded from elsewhere.
 
 ## Build it
 
@@ -16,7 +16,7 @@ npm run website
 ```
 
 This makes `website/htdocs`, which is exactly what goes online. You can also open its `index.html`
-from the folder. Everything but the puzzle works that way.
+from the folder. Everything but the puzzle and the live weather works that way.
 
 | File | Contents |
 | --- | --- |
@@ -24,7 +24,9 @@ from the folder. Everything but the puzzle works that way.
 | `pages/` | The text of each page, and `error.html` for the four error pages |
 | `assets/style.css` | The look, for all themes and sizes of screen |
 | `assets/site.js` | The theme, on every page |
-| `assets/home.ts` | The app's window on the first page |
+| `assets/home.ts` | The app's window on the first page, with live weather |
+| `assets/finder.ts` | The search for places, used on two pages |
+| `weather.php` | Asks for the live weather, so that the key stays on the server |
 | `assets/features.ts` | The parts of the features page that can be tried out |
 | `puzzle/` | The puzzle: its page, its rules, and who has won |
 | `build.mjs` | Puts it all together. Texts can use names such as `{{places}}` from there. |
@@ -42,6 +44,15 @@ Put it at the top of an address, not in a folder below it. Otherwise the error p
 
 To keep your key when you build again, save it as `website/puzzle/config.php` as well. Git ignores
 that file. Never put a key on GitHub.
+
+## The live weather
+
+- `weather.php` uses the first key in `config.php`. To use another one, add `'weather' => 'YOUR KEY'`.
+- It answers only for stations in the list, and asks for each at most once in 15 minutes.
+- It makes at most 500 requests a day: 400 for all places, 100 more for the one shown first. After
+  a refusal it waits for half an hour.
+- `puzzle/data/` keeps the readings of the last day for each station. Nothing about visitors is saved.
+- Without a key or an answer the window shows the app's sample weather and says so.
 
 ## The puzzle
 

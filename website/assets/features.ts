@@ -3,7 +3,7 @@
 import type { Condition } from "../../src/bridge";
 import { iconFor } from "../../src/icons";
 import { Sky } from "../../src/particles";
-import { Places, type Suggestion } from "../../src/places";
+import { attachFinder } from "./finder";
 
 const root = document.documentElement;
 const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -43,78 +43,19 @@ new IntersectionObserver(([entry]) => sky.setPace(entry!.isIntersecting ? "run" 
 
 /* ---- Is my place covered? ---- */
 
-const input = $<HTMLInputElement>("#place"), list = $("#places"), answer = $(".finder output");
-let loading: Promise<Places> | undefined, shown: Suggestion[] = [], active = 0;
-
-/** The list of stations is only loaded once somebody asks. As a script, it also works without a server. */
-const load = () =>
-  (loading ??= new Promise((done, failed) => {
-    const script = document.createElement("script");
-    script.src = input.dataset.list!;
-    script.onload = () => done(new Places((window as unknown as { stations: string }).stations));
-    script.onerror = failed;
-    document.head.append(script);
-  }));
-
-function mark(index: number): void {
-  active = index;
-  [...list.children].forEach((row, i) => (row.ariaSelected = String(i === index)));
-  if (shown.length) input.setAttribute("aria-activedescendant", `place-${index}`);
-  else input.removeAttribute("aria-activedescendant");
-}
-
-function offer(suggestions: Suggestion[]): void {
-  shown = suggestions;
-  list.replaceChildren(
-    ...suggestions.map(({ title, detail, rainOnly }, i) => {
-      const row = document.createElement("li");
-      row.id = `place-${i}`;
-      row.role = "option";
-      row.append(Object.assign(document.createElement("span"), { textContent: title }), Object.assign(document.createElement("small"), { textContent: rainOnly ? `${detail}, rain only` : detail }));
-      row.addEventListener("pointerenter", () => mark(i));
-      row.addEventListener("click", () => void choose(i));
-      return row;
-    }),
-  );
-  input.ariaExpanded = String(shown.length > 0);
-  mark(0);
-}
-
-async function choose(index: number): Promise<void> {
-  const choice = shown[index];
-  if (!choice) return;
-  const { stations } = await load();
-  const all = stations.filter((s) => s.city === choice.title), full = all.filter((s) => s.kind === "full").length, some = all.filter((s) => s.kind !== "rain").length;
-  const kind = choice.stations[0]?.kind;
-  let text = kind === "full" ? "has a full station: temperature, humidity, wind and rain." : kind === "part" ? "has a station, but it didn't report a temperature when the list was checked." : "has a rain gauge. Subdio shows today's rain there, without a temperature.";
-  if (all.length) text = full ? `has ${all.length} stations. ${full} of them measure everything from temperature to rain.` : some ? `has ${all.length} stations, most of them for rain only.` : `has ${all.length} rain gauges. Subdio shows today's rain there, without a temperature.`;
-  if (all.length === 1) text = "has one rain gauge. Subdio shows today's rain there, without a temperature.";
-  input.value = choice.title;
-  offer([]);
-  answer.replaceChildren(Object.assign(document.createElement("b"), { textContent: choice.title }), ` ${text}`);
-}
-
-input.addEventListener("focus", () => void load().catch(() => {}));
-input.addEventListener("input", async () => {
-  const typed = input.value;
-  try {
-    const places = await load();
-    if (typed !== input.value) return;
-    offer(places.search(typed, 5));
-    answer.textContent = typed.trim() && !shown.length ? "No station by that name. The app can also look for landmarks and addresses." : "";
-  } catch {
-    loading = undefined;
-    answer.textContent = "The list of stations didn't load. Check your connection and type again.";
-  }
-});
-input.addEventListener("keydown", (event) => {
-  if (!shown.length) return;
-  if (event.key === "ArrowDown") mark((active + 1) % shown.length);
-  else if (event.key === "ArrowUp") mark((active + shown.length - 1) % shown.length);
-  else if (event.key === "Enter") void choose(active);
-  else if (event.key === "Escape") offer([]);
-  else return;
-  event.preventDefault();
+const answer = $(".finder output"), input = $<HTMLInputElement>("#place");
+attachFinder({
+  input, list: $("#places"), nothing: "No station by that name. The app can also look for landmarks and addresses.",
+  say: (text) => { answer.textContent = text; },
+  choose: (choice, { stations }) => {
+    const all = stations.filter((s) => s.city === choice.title), full = all.filter((s) => s.kind === "full").length, some = all.filter((s) => s.kind !== "rain").length;
+    const kind = choice.stations[0]?.kind;
+    let text = kind === "full" ? "has a full station: temperature, humidity, wind and rain." : kind === "part" ? "has a station, but it didn't report a temperature when the list was checked." : "has a rain gauge. Subdio shows today's rain there, without a temperature.";
+    if (all.length) text = full ? `has ${all.length} stations. ${full} of them measure everything from temperature to rain.` : some ? `has ${all.length} stations, most of them for rain only.` : `has ${all.length} rain gauges. Subdio shows today's rain there, without a temperature.`;
+    if (all.length === 1) text = "has one rain gauge. Subdio shows today's rain there, without a temperature.";
+    input.value = choice.title;
+    answer.replaceChildren(Object.assign(document.createElement("b"), { textContent: choice.title }), ` ${text}`);
+  },
 });
 
 /* ---- The last 24 hours ---- */
