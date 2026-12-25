@@ -12,6 +12,7 @@ DestroyWindow@4
 DispatchMessageW@4
 DrawTextW@20
 EndPaint@8
+EnumWindows@8
 FindWindowW@8
 GetCursorPos@4
 GetDC@4
@@ -27,13 +28,18 @@ KillTimer@8
 LoadCursorW@8
 LoadIconW@8
 LoadImageW@24
+PeekMessageW@20
 PostMessageW@16
 PostQuitMessage@4
+PostThreadMessageW@16
 RegisterClassW@4
 RegisterWindowMessageW@4
+ReleaseCapture@0
 ReleaseDC@8
 ScreenToClient@8
 SendMessageW@16
+SetCapture@4
+SetCursor@4
 SetFocus@4
 SetForegroundWindow@4
 SetMenuDefaultItem@12
@@ -46,4 +52,7 @@ SystemParametersInfoW@16
 TrackMouseEvent@4
 TrackPopupMenu@28
 TranslateMessage@4
+UnregisterClassW@8
+UpdateLayeredWindow@36
 UpdateWindow@4
+WaitMessage@0

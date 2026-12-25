@@ -22,14 +22,14 @@ It is an independent app and is not made or endorsed by Weather Union or Zomato.
 
 ## Install
 
-Download a setup file from the Releases page and run it. It installs for your user only and needs no administrator rights.
+Download a setup file and run it. It installs for your user only and needs no administrator rights.
 
 | Setup file | For |
 | --- | --- |
-| `Subdio_…_x64-setup.exe` | Windows 10 and 11 |
-| `Subdio_Lite_…_setup.exe` | Old and slow PCs, see below |
+| [`Subdio_setup.exe`](https://github.com/Prithwish21/subdio/releases/latest/download/Subdio_setup.exe) | Windows 10 and 11 |
+| [`Subdio_Lite_setup.exe`](https://github.com/Prithwish21/subdio/releases/latest/download/Subdio_Lite_setup.exe) | Old and slow PCs, see below |
 
-The installers aren't code-signed, so Windows SmartScreen may warn you. Choose **More info**, then **Run anyway**, if you trust this source.
+The setup files aren't code-signed, so Windows SmartScreen may warn you. Choose **More info**, then **Run anyway**, if you trust this source.
 
 ## Subdio Lite, for old and slow PCs
 
@@ -39,7 +39,7 @@ A separate program with the same look, written in plain C. It is one 200 KB file
 | --- | --- | --- |
 | Memory with the window open | about 134 MB | about 1.3 MB |
 | Memory in the tray | about 75 MB | about 0.4 MB |
-| Setup file | 1.6 MB | 0.14 MB |
+| Setup file | 1.6 MB | 0.16 MB |
 | Processor | 64-bit | any since the Pentium |
 | Windows | 10 and 11 | made for 2000, XP, Vista, 7, 8, 10 and 11 |
 
@@ -110,15 +110,17 @@ npx tauri dev
 npx tauri build
 ```
 
-`npx tauri dev` runs the app while you work on it. `npx tauri build` makes the optimized version in `src-tauri\target\release`, with the installer in `bundle\nsis` inside it. If you prefer `cargo tauri dev` and `cargo tauri build`, run `cargo install tauri-cli --locked` once first.
+`npx tauri dev` runs the app while you work on it. `npx tauri build` makes the optimized version in `src-tauri\target\release`. If you prefer `cargo tauri dev` and `cargo tauri build`, run `cargo install tauri-cli --locked` once first.
 
 Run the tests with `npm test`, and with `cargo test` in `src-tauri`.
 
-Subdio Lite only needs MinGW. In the `lite` folder, `mingw32-make -j` builds it, `mingw32-make test` runs its checks, and `mingw32-make setup` makes the setup file if [NSIS](https://nsis.sourceforge.io/) is installed.
+Subdio Lite only needs MinGW. In the `lite` folder, `mingw32-make -j` builds it and `mingw32-make test` runs its checks.
 
-## The puzzle website
+`mingw32-make` in the `setup` folder makes both setup files, in `setup\build`. It needs both programs and [NSIS](https://nsis.sourceforge.io/). If NSIS isn't on your PATH, add `"NSIS=C:\Program Files (x86)\NSIS\makensis.exe"`. `mingw32-make lite` makes only the one of Subdio Lite.
 
-`website` is a small PHP site where the first person to solve a hard puzzle gets a weather key. [Its own guide](website/README.md) explains how to put it online, and what to know before giving a key away.
+## The website
+
+`website` holds the pages about Subdio, and a hard puzzle whose first winner gets a weather key. `npm run website` makes the folder to upload. [Its own guide](website/README.md) has the details.
 
 ## Credits
 
@@ -143,4 +145,5 @@ Weather readings: [Weather Union](https://www.weatherunion.com/). Cloud cover: [
 | `src/map.ts` | The map |
 | `src/icons.ts` | Icons, including the moon in its current phase |
 | `lite/` | Subdio Lite: window in `app.c`, pages in `pages.c`, drawing in `paint.c`, connections in `net.c`, everything that can be tested in `logic.c` |
-| `website/` | The puzzle website |
+| `setup/` | The setup files: steps in `setup.nsi`, their window in `window.c`, and `icon.mjs`, which draws every icon |
+| `website/` | The website, with its text in `pages/` and the puzzle in `puzzle/` |

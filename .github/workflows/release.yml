@@ -1,7 +1,9 @@
-# Pushing a tag such as v0.1.0 builds both installers and attaches them to a release.
+# Builds both programs, tries their setup files and publishes them as a release. Start it by hand
+# on GitHub under Actions, or push a tag. The version is the one in package.json.
 name: Release
 
 on:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 
@@ -11,11 +13,12 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 45
     env:
       RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-gnu
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -29,20 +32,50 @@ jobs:
       - name: Test the app
         run: cargo test --locked
         working-directory: src-tauri
-      - name: Build the installer
+      - name: Build Subdio
         run: npx tauri build
       - name: Test Subdio Lite
         run: mingw32-make test
         working-directory: lite
-      - name: Build the installer of Subdio Lite
-        run: |
-          # Tauri has just fetched NSIS for the other installer.
-          $nsis = Get-ChildItem "$env:LOCALAPPDATA/tauri" -Recurse -Filter makensis.exe | Select-Object -First 1
-          mingw32-make setup "NSIS=$($nsis.FullName)"
+      - name: Build Subdio Lite
+        run: mingw32-make -j4
         working-directory: lite
+      - name: Build the setup files
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $nsis)) { choco install nsis --yes --no-progress }
+          mingw32-make "NSIS=$nsis"
+        working-directory: setup
+      # Installs, opens and removes both, the way a user would.
+      - name: Try the setup files
+        timeout-minutes: 6
+        run: |
+          foreach ($name in "Subdio", "Subdio Lite") {
+            $file = $name.Replace(" ", "_")
+            $exe = $name.ToLower().Replace(" ", "-") + ".exe"
+            $to = "$env:RUNNER_TEMP\$file"
+            Start-Process "setup\build\${file}_setup.exe" "/S /D=$to" -Wait
+            if (!(Test-Path "$to\$exe")) { throw "$name wasn't installed" }
+            $run = Start-Process "$to\$exe" -PassThru
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep 1
+              $run.Refresh()
+              if ($run.HasExited -or $run.MainWindowTitle) { break }
+            }
+            if ($run.HasExited -or $run.MainWindowTitle -ne $name) { throw "$name didn't open: '$($run.MainWindowTitle)'" }
+            Start-Process "$to\uninstall.exe" "/S _?=$to" -Wait
+            if (!$run.HasExited -or (Test-Path "$to\$exe")) { throw "$name wasn't removed" }
+            "$name was installed, opened after $($i + 1) s and removed"
+          }
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          NOTES: |
+            - **Subdio_setup.exe** is for Windows 10 and 11.
+            - **Subdio_Lite_setup.exe** is the tiny version for old and slow PCs.
+
+            Both install just for you, without an administrator. They aren't signed, so Windows may ask before it opens them.
         run: |
-          $setups = (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe, lite/build/*_setup.exe).FullName
-          gh release create $env:GITHUB_REF_NAME $setups --title "Subdio $env:GITHUB_REF_NAME" --generate-notes --verify-tag
+          $version = "v" + (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne $version) { throw "The tag is $env:GITHUB_REF_NAME, but this is $version" }
+          gh release create $version setup/build/Subdio_setup.exe setup/build/Subdio_Lite_setup.exe --target $env:GITHUB_SHA --title "Subdio $version" --notes "$env:NOTES"

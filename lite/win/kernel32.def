@@ -2,6 +2,7 @@ LIBRARY kernel32.dll
 EXPORTS
 CloseHandle@4
 CreateDirectoryW@8
+CreateEventW@16
 CreateFileW@28
 CreateThread@24
 ExitProcess@4
@@ -20,6 +21,8 @@ GetSystemTimeAsFileTime@4
 GetTickCount@0
 GetTimeFormatW@24
 GetVersion@0
+GlobalAlloc@8
+GlobalFree@4
 HeapAlloc@12
 HeapFree@12
 HeapReAlloc@16
@@ -27,11 +30,17 @@ LoadLibraryW@4
 MoveFileExW@12
 MulDiv@12
 MultiByteToWideChar@24
+OpenProcess@12
+QueryPerformanceCounter@4
+QueryPerformanceFrequency@4
 ReadFile@20
+SetEvent@4
 SetProcessWorkingSetSize@12
 Sleep@4
 SystemTimeToFileTime@8
 SystemTimeToTzSpecificLocalTime@12
+TerminateProcess@8
+WaitForSingleObject@8
 WideCharToMultiByte@32
 WriteFile@20
 lstrcatW@8

@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::window::Color;
+use tauri::image::Image;
 use tauri::{AppHandle, Emitter, Manager, State, Webview, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_notification::NotificationExt;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -21,6 +22,7 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED, COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
 };
 use webview2_com::{ProcessFailedEventHandler, TrySuspendCompletedHandler};
+use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSMICON};
 use windows_core::Interface;
 
 use cache::{Extras, Motion, Theme};
@@ -327,11 +329,22 @@ fn background(theme: Theme) -> Color {
     Color(r, g, b, 255)
 }
 
+/// The icon by the clock, in the size Windows shows there, so that it stays sharp.
+fn tray_icon() -> Image<'static> {
+    match unsafe { GetSystemMetrics(SM_CXSMICON) } {
+        ..=17 => tauri::include_image!("icons/tray-16.png"),
+        ..=21 => tauri::include_image!("icons/tray-20.png"),
+        ..=26 => tauri::include_image!("icons/tray-24.png"),
+        _ => tauri::include_image!("icons/32x32.png"),
+    }
+}
+
 fn build_tray(app: &tauri::App) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &quit])?;
-    let mut tray = TrayIconBuilder::with_id("tray")
+    TrayIconBuilder::with_id("tray")
+        .icon(tray_icon())
         .tooltip("Subdio")
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -344,11 +357,8 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
             if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
                 show_window(tray.app_handle());
             }
-        });
-    if let Some(icon) = app.default_window_icon() {
-        tray = tray.icon(icon.clone());
-    }
-    tray.build(app)?;
+        })
+        .build(app)?;
     Ok(())
 }
 

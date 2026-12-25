@@ -3,12 +3,10 @@
 #
 #   mingw32-make -j        build/subdio-lite.exe
 #   mingw32-make test      the checks, which run on this PC's own processor
-#   mingw32-make setup     the setup file (NSIS must be on PATH, or give NSIS=...)
 
 SHELL := cmd.exe
 CC := gcc
-NSIS := makensis
-VERSION := 0.3.0
+VERSION := 0.3.1
 
 # A Pentium is enough. Nothing newer is used, not even where it would be there.
 TARGET := -m32 -march=i586 -mtune=generic -Os
@@ -23,7 +21,7 @@ TLS := $(patsubst bearssl/src/%.c,build/%.o,$(wildcard bearssl/src/*.c))
 LISTS := kernel32 user32 gdi32 msvcrt
 SOURCES := $(filter-out test.c,$(wildcard *.c)) $(wildcard *.h) ../src/stations.txt
 
-.PHONY: all test setup clean
+.PHONY: all test clean
 
 all: build/subdio-lite.exe
 
@@ -50,9 +48,6 @@ build/lib%.a: win/%.def | build
 test: | build
 	$(CC) $(PLAIN) $(WARN) -O1 -g -fsanitize=undefined -fsanitize-trap=undefined test.c -o build/test.exe
 	build\test.exe
-
-setup: build/subdio-lite.exe
-	"$(NSIS)" /V2 /DVERSION=$(VERSION) setup.nsi
 
 clean:
 	if exist build rmdir /s /q build
