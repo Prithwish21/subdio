@@ -1,6 +1,6 @@
 [package]
 name = "subdio"
-version = "0.3.2"
+version = "0.3.3"
 description = "A quiet, monochrome weather app for Windows, powered by Weather Union"
 edition = "2021"
 rust-version = "1.82"
