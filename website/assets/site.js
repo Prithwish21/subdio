@@ -51,8 +51,24 @@ addEventListener("pageshow", (event) => {
   if (event.persisted) chosen = remembered(), paint();
 });
 
+/* For its first hour the website let browsers keep pages for a month. Whoever still has such
+   an old copy gets the current page instead. This looks only once and only into the cache. */
+async function replace_old_pages() {
+  try {
+    if (localStorage.getItem("pages") === "current") return;
+    const start = document.querySelector(".brand").href;
+    for (const folder of ["", "features/", "lite/", "start/", "privacy/"]) for (const end of ["", "?i=1"]) {
+      const page = new URL(folder + end, start);
+      const old = await fetch(page, { cache: "only-if-cached", mode: "same-origin" }).catch(() => null);
+      if (old?.headers.get("cache-control")?.includes("max-age=2592000")) await fetch(page, { cache: "reload" });
+    }
+    localStorage.setItem("pages", "current");
+  } catch { /* The next page tries again. */ }
+}
+
 addEventListener("DOMContentLoaded", () => {
   paint();
+  if (location.protocol !== "file:") replace_old_pages();
   document.getElementById("theme").addEventListener("click", () => choose(LIGHT.includes(root.dataset.theme) ? "black" : "white"));
   for (const swatch of swatches()) {
     swatch.addEventListener("click", () => choose(swatch.dataset.theme));

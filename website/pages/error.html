@@ -15,6 +15,14 @@
       if (!(theme in papers)) theme = matchMedia("(prefers-color-scheme: light)").matches ? "white" : "black";
       document.documentElement.dataset.theme = theme;
       document.querySelector("meta[name=theme-color]").content = papers[theme];
+      /* The tab's icon in the theme's colours, the same as in style.css: sky, rings, sun, ground. */
+      const [sky, far, near, sun, ground] = {
+        black: ["#161618", "#434347", "#717177", "#c6c6cb", "#2c2c2f"], white: ["#ececef", "#c6c6cc", "#85858d", "#1c1c1f", "#d8d8dd"],
+        monsoon: ["#0b2029", "#2b5d6b", "#6ba3a8", "#e4f3f2", "#1d4a57"], indigo: ["#15154a", "#4a4ab2", "#918de2", "#ecebff", "#3838a0"],
+        marigold: ["#e2990c", "#ffcd58", "#ffe9b0", "#fffdf6", "#6b4500"], lotus: ["#e59bb0", "#f7ccd7", "#fce6ec", "#ffffff", "#8a3c5a"],
+      }[theme];
+      const ring = (r, colour) => `<circle cx="128" cy="184" r="${r}" fill="${colour}"/>`;
+      document.querySelector("link[rel=icon]").href = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><clipPath id="t"><rect width="256" height="256" rx="58"/></clipPath><g clip-path="url(#t)"><path fill="${sky}" d="M0 0h256v256H0z"/>${ring(138, far)}${ring(98, near)}${ring(54, sun)}<path fill="${ground}" d="M0 184h256v72H0z"/></g></svg>`)}`;
     }
   </script>
   <style>
